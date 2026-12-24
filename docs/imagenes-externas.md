@@ -1,5 +1,7 @@
 # Biblioteca opcional de imágenes
 
+Para la próxima etapa, el objetivo aprobado es que cada negocio conserve su almacenamiento y facturación en su proveedor elegido, con una fuente activa intercambiable, carga directa desde MenuPro si el proveedor la admite y acceso durante la demo activa de 15 días, según [expansion-catalogos.md](expansion-catalogos.md). Este documento describe el comportamiento implementado antes de la ampliación (incluida la restricción anterior de período pagado y solo lectura); el almacenamiento centralizado queda fuera del alcance nuevo.
+
 Cada negocio puede conectar una biblioteca desde **Imágenes** en el panel. No se
 exige conexión ni foto para crear, editar o publicar platos. La conexión y la
 selección de nuevas imágenes requieren un período pagado vigente y un pago

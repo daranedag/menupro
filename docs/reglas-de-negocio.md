@@ -1,5 +1,7 @@
 # Reglas de negocio de MenuPro
 
+La ampliación aprobada el 24 de diciembre de 2026 se documenta en [expansion-catalogos.md](expansion-catalogos.md). Complementa estas reglas y generaliza restaurantes y cartas a establecimientos y catálogos; conserva las reglas comerciales y valores vigentes. En la implementación futura, la gestión de imágenes externas también se habilitará durante la demo activa de 15 días, además de los períodos pagados habilitados.
+
 Acuerdo consolidado el 31 de octubre de 2026.
 
 Este documento reúne las decisiones aprobadas sobre suscripciones, demos y prevención de abuso. Describe el comportamiento objetivo del producto; no acredita que esté implementado ni que los servicios externos estén configurados.

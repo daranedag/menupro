@@ -2,6 +2,8 @@
 
 Aplicación única de Next.js para la landing, el panel de restaurantes, la carta pública y el BFF. Usa **pnpm exclusivamente** y Neon como base de datos y autenticación.
 
+El alcance aprobado y roadmap de la ampliación a catálogos de gastronomía, productos y servicios se documenta en [docs/expansion-catalogos.md](docs/expansion-catalogos.md). Describe el objetivo futuro, no funcionalidades ya desplegadas.
+
 ## Desarrollo
 
 Requiere Node.js 22.13 o posterior y pnpm 11.1.2.
