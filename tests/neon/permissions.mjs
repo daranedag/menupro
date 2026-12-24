@@ -2,10 +2,10 @@
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import pg from 'pg';
-import { connectionConfig } from '../../scripts/neon-migrations.mjs';
+import { connectionConfig, loadValidationEnvironment } from '../../scripts/neon-migrations.mjs';
 import { createDatabase } from '../../src/lib/neon-database.mjs';
 
-if (process.env.NEON_BRANCH !== 'menupro-migration-validation') throw new Error('Esta prueba solo puede ejecutarse en la rama de validación.');
+await loadValidationEnvironment();
 const client = new pg.Client(connectionConfig(process.env.DATABASE_URL_UNPOOLED));
 await client.connect();
 try {
@@ -44,7 +44,41 @@ try {
   const updated=await db.from('menupro_menu_items').update({price:1234,tags:['vegano'],available:false}).eq('id',dish.id).select('id,price,tags,available').single();
   assert.equal(updated.error,null); assert.deepEqual(updated.data.tags,['vegano']);
   assert.equal(updated.data.available,false);
+  // New catalog model, inherited contact, galleries and duplication in the trial.
+  const query = (text, values=[]) => run({text,values});
+  assert.equal((await query('SELECT public.menupro_has_image_access($1) AS allowed',[business])).rows[0].allowed,true);
+  await query("UPDATE public.menupro_restaurants SET business_type='mixed',contact=$2 WHERE id=$1",
+    [restaurant.id,JSON.stringify({mode:'custom',phone:'+56987654321'})]);
+  await query("UPDATE public.menupro_menus SET catalog_type='mixed' WHERE id=$1",[menu.data.id]);
+  const section=menu.data.sections[0].id;
+  const product=(await query(`INSERT INTO public.menupro_menu_items(section_id,name,item_type,price,price_mode,sku)
+    VALUES($1,'Producto','product',5000,'from','TEST') RETURNING id`,[section])).rows[0].id;
+  const service=(await query(`INSERT INTO public.menupro_menu_items(section_id,name,item_type,price,price_mode,duration_minutes,contact)
+    VALUES($1,'Servicio','service',NULL,'quote',30,'{"mode":"disabled"}') RETURNING id`,[section])).rows[0].id;
+  await assert.rejects(query("UPDATE public.menupro_menus SET catalog_type='products' WHERE id=$1",[menu.data.id]),{code:'23514'});
+  await assert.rejects(query("UPDATE public.menupro_menu_items SET price=0 WHERE id=$1",[service]),{code:'23514'});
+  await assert.rejects(query("UPDATE public.menupro_menu_items SET contact='{\"mode\":\"custom\",\"url\":\"javascript:alert(1)\"}' WHERE id=$1",[service]),{code:'23514'});
+  const source=(await query(`INSERT INTO public.menupro_image_sources(business_id,provider,name,base_url)
+    VALUES($1,'public','Prueba','https://images.example.com/test') RETURNING id`,[business])).rows[0].id;
+  const assets=[];
+  for(let n=0;n<6;n++){
+    const a=await db.rpc('menupro_register_image',{p_source_id:source,p_url:'https://images.example.com/test/'+n+'.jpg',p_name:'Foto '+n});
+    assert.equal(a.error,null); assets.push(a.data.id);
+  }
+  await query('SELECT public.menupro_set_item_images($1,$2::uuid[])',[product,assets.slice(0,5)]);
+  await assert.rejects(query('SELECT public.menupro_set_item_images($1,$2::uuid[])',[product,assets]),{code:'23514'});
+  assert.equal((await query('SELECT count(*)::int AS n FROM public.menupro_item_images WHERE item_id=$1',[product])).rows[0].n,5);
+  await query("UPDATE public.menupro_image_sources SET base_url='https://new.example.com' WHERE id=$1",[source]);
+  assert.equal((await query('SELECT delivery_base_url FROM public.menupro_image_assets WHERE id=$1',[assets[0]])).rows[0].delivery_base_url,'https://images.example.com/test');
+  const cloned=(await query('SELECT public.menupro_duplicate_catalog($1,$2,$3) AS id',[menu.data.id,'Copia','copia-'+randomUUID().slice(0,8)])).rows[0].id;
+  assert.equal((await query('SELECT is_published FROM public.menupro_menus WHERE id=$1',[cloned])).rows[0].is_published,false);
+  assert.equal((await query(`SELECT count(*)::int AS n FROM public.menupro_item_images g
+    JOIN public.menupro_menu_items i ON i.id=g.item_id JOIN public.menupro_menu_sections s ON s.id=i.section_id
+    WHERE s.menu_id=$1`,[cloned])).rows[0].n,5);
   await asUser(users[1].id);
+  assert.equal((await query('SELECT count(*)::int AS n FROM public.menupro_item_images WHERE item_id=$1',[product])).rows[0].n,0);
+  await assert.rejects(query('SELECT public.menupro_set_item_images($1,$2::uuid[])',[product,assets.slice(0,1)]),{code:'42501'});
+  await assert.rejects(query('SELECT public.menupro_duplicate_catalog($1,$2,$3)',[menu.data.id,'Intrusion','intrusion']),{code:'42501'});
   assert.deepEqual((await db.from('menupro_menus').select('id').eq('id',menu.data.id)).data,[]);
   assert.deepEqual((await db.from('menupro_menus').update({name:'Intrusion'}).eq('id',menu.data.id).select('id')).data,[]);
   assert.equal((await db.from('menupro_storage_objects').insert([{bucket:'menupro_fiscal',key:'bad.pdf',size:6,mime_type:'application/pdf',content:Buffer.from('%PDF-x')}])).error.code,'42501');
@@ -53,7 +87,29 @@ try {
   assert.equal((await db.from('menupro_menus').select('id')).error.code,'42501');
   const publicMenu=await db.rpc('menupro_public_menu',{p_restaurant_slug:restaurant.slug,p_menu_slug:menu.data.slug});
   assert.equal(publicMenu.error,null); assert.equal(publicMenu.data.menu.name,'Carta en Neon');
+  const publicItems=publicMenu.data.menu.sections.flatMap(s=>s.items);
+  assert.equal(publicItems.find(i=>i.id===product).images.length,5);
+  assert.equal(publicItems.find(i=>i.id===product).effective_contact.phone,'+56987654321');
+  assert.equal(publicItems.find(i=>i.id===service).price,null);
+  assert.equal(publicItems.find(i=>i.id===service).effective_contact.mode,'disabled');
+  const directory=await db.rpc('menupro_public_establishment',{p_slug:restaurant.slug});
+  assert.equal(directory.error,null);
+  assert.deepEqual(directory.data.catalogs.map(c=>c.id),[menu.data.id]);
+  assert.ok(!JSON.stringify(publicMenu.data).includes('encrypted_key'));
   assert.ok(!JSON.stringify(publicMenu.data).includes(users[0].id));
+  await asUser(users[0].id);
+  await query('UPDATE public.menupro_menu_items SET visible=false WHERE id=$1',[service]);
+  await asUser(null,'menupro_anon');
+  const hidden=await db.rpc('menupro_public_menu',{p_restaurant_slug:restaurant.slug,p_menu_slug:menu.data.slug});
+  assert.ok(!hidden.data.menu.sections.flatMap(s=>s.items).some(i=>i.id===service));
+  await client.query('RESET ROLE');
+  await query("UPDATE public.menupro_subscriptions SET trial_started_at=now()-interval '16 days',trial_ends_at=now()-interval '1 day' WHERE business_id=$1",[business]);
+  await asUser(users[0].id);
+  assert.equal((await query('SELECT public.menupro_has_image_access($1) AS allowed',[business])).rows[0].allowed,false);
+  await assert.rejects(query('SELECT public.menupro_register_image($1,$2,$3)',[source,'https://new.example.com/photo.jpg','Expired']),{code:'42501'});
+  assert.equal((await query('SELECT count(*)::int AS n FROM public.menupro_item_images WHERE item_id=$1',[product])).rows[0].n,5);
+  await asUser(null,'menupro_anon');
+  assert.equal((await db.rpc('menupro_public_establishment',{p_slug:restaurant.slug})).data.unavailable,true);
   await asUser(users[2].id);
   assert.equal((await db.rpc('menupro_panel_session')).data.is_admin,true);
   const pdf=Buffer.from('%PDF-test-data');

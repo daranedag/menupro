@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readdir, readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { parseEnv } from 'node:util';
 import pg from 'pg';
 
 export function adaptInsForgeSql(sql) {
@@ -20,6 +21,22 @@ export function connectionConfig(connectionString) {
   url.searchParams.delete('sslmode');
   url.searchParams.delete('channel_binding');
   return { connectionString: url.href, ssl: { rejectUnauthorized: true }, connectionTimeoutMillis: 15000 };
+}
+
+// Fail closed even if a production environment variable is inherited.
+export async function loadValidationEnvironment() {
+  const env = parseEnv(await readFile(new URL('../.env.neon-validation.local', import.meta.url), 'utf8'));
+  const expected = 'ep-wispy-meadow-b6oawfdy';
+  if (env.NEON_BRANCH !== 'menupro-migration-validation' ||
+      !env.DATABASE_URL_UNPOOLED ||
+      new URL(env.DATABASE_URL_UNPOOLED).hostname.split('.')[0] !== expected ||
+      !env.DATABASE_URL ||
+      new URL(env.DATABASE_URL).hostname.split('.')[0] !== expected + '-pooler') {
+    throw new Error('Conexion de validacion incorrecta: se requiere el endpoint aislado de MenuPro.');
+  }
+  Object.assign(process.env, env);
+  // Never inherit a production worker secret from .env.local.
+  if (!env.MENUPRO_WORKER_SECRET) delete process.env.MENUPRO_WORKER_SECRET;
 }
 
 export async function migrationSources() {
@@ -66,5 +83,8 @@ export async function migrate({ status = false } = {}) {
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === fileURLToPath(new URL('file:///' + process.argv[1].replaceAll('\\','/')))) {
-  migrate({ status: process.argv.includes('--status') }).catch(error => { console.error(error.message); process.exitCode = 1; });
+  (async () => {
+    if (process.argv.includes('--validation')) await loadValidationEnvironment();
+    await migrate({ status: process.argv.includes('--status') });
+  })().catch(error => { console.error(error.message); process.exitCode = 1; });
 }

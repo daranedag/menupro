@@ -83,7 +83,9 @@ Seguimiento operativo y resultados: [preparacion-preview.md](preparacion-preview
 
 ### 1 — Base de datos y migración compatible
 
-- [ ] 1.1 Inventariar esquema real, dependencias y funciones de negocio; decidir transición de nombres físicos y compatibilidad.
+Seguimiento: [etapa-1-catalogos.md](etapa-1-catalogos.md). Implementación local en `preview`; pendiente ejecutar y validar en Neon aislado. Diego confirmó la aceptación de la etapa 0 el 24 de diciembre de 2026.
+
+- [x] 1.1 Inventariar esquema real, dependencias y funciones de negocio; decidir transición de nombres físicos y compatibilidad.
 - [ ] 1.2 Modelar establecimientos, catálogos y tipos de ítem; atributos específicos, restricciones de modalidades de precio y estados.
 - [ ] 1.3 Modelar herencia de contacto, QR general, publicación y duplicación atómica.
 - [ ] 1.4 Ampliar fuentes/activos de imágenes y asociación ordenada de hasta cinco imágenes por ítem; migrar imagen única existente. Preservar identidad del proveedor de cada activo histórico, mantener una fuente activa por cuenta y habilitar autorización de imágenes durante la demo activa.
