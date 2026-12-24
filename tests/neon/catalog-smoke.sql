@@ -21,7 +21,8 @@ BEGIN
  BEGIN UPDATE public.menupro_menu_items SET price=0 WHERE id=i; RAISE EXCEPTION 'Expected rejection'; EXCEPTION WHEN check_violation THEN NULL; END;
  INSERT INTO public.menupro_image_sources(business_id,provider,name,base_url) VALUES(b,'public','Test','https://images.example.com/test') RETURNING id INTO src;
  FOR n IN 1..5 LOOP
-  a:=(public.menupro_register_image(src,'https://images.example.com/test/'||n||'.jpg','Test')->>'id')::uuid;
+  a:=(public.menupro_register_verified_image(src,'https://images.example.com/test/'||n||'.jpg','Test',
+    'public','https://images.example.com/test','/',encode(sha256(convert_to('','UTF8')),'hex'))->>'id')::uuid;
   g:=array_append(g,a);
  END LOOP;
  PERFORM public.menupro_set_item_images(i,g);
@@ -32,6 +33,12 @@ BEGIN
  ASSERT (SELECT count(*) FROM public.menupro_item_images im JOIN public.menupro_menu_items it ON it.id=im.item_id JOIN public.menupro_menu_sections se ON se.id=it.section_id WHERE se.menu_id=d)=5;
  UPDATE public.menupro_image_sources SET base_url='https://changed.example.com' WHERE id=src;
  ASSERT (SELECT delivery_base_url FROM public.menupro_image_assets WHERE id=a)='https://images.example.com/test';
+ BEGIN
+  PERFORM public.menupro_register_verified_image(src,'https://images.example.com/test/late.jpg','Late',
+    'public','https://images.example.com/test','/',encode(sha256(convert_to('','UTF8')),'hex'));
+  RAISE EXCEPTION 'Expected stale source rejection' USING ERRCODE='23514';
+ EXCEPTION WHEN SQLSTATE 'P0001' THEN NULL;
+ END;
  js:=public.menupro_public_establishment('test-stage-one');
  ASSERT jsonb_array_length(js->'catalogs')=1;
  js:=public.menupro_public_menu('test-stage-one','carta-de-ejemplo');

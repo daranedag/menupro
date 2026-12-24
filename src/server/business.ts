@@ -27,11 +27,18 @@ export async function readJson(request: Request) {
   try { return JSON.parse(raw); } catch { throw new HttpError('Datos JSON inválidos.'); }
 }
 
-export async function businessSession(client: BusinessClient): Promise<BusinessContext> {
+export async function businessSession(client: BusinessClient, includeCatalogFields = false): Promise<BusinessContext> {
   const selected = (await cookies()).get('menupro_business')?.value;
   const { data, error } = await client.database.rpc('menupro_panel_session', { p_business_id: selected && uuid.safeParse(selected).success ? selected : null });
   check(error);
-  return data as BusinessContext;
+  const context=data as BusinessContext;
+  if(includeCatalogFields && !context.is_admin && context.business_id && context.restaurants?.length){
+    const rows=await client.database.from('menupro_restaurants').select('id,business_type,industry,contact').eq('business_id',context.business_id);
+    check(rows.error);
+    const metadata=new Map<string,Record<string,unknown>>((rows.data??[]).map((row:{id:string;[key:string]:unknown})=>[row.id,row] as const));
+    context.restaurants=context.restaurants.map(row=>({...row,...metadata.get(row.id)}));
+  }
+  return context;
 }
 
 export async function selectBusiness(id: string) {
@@ -46,7 +53,7 @@ async function rpc(client: BusinessClient, name: string, args: Record<string, un
 
 export async function handleBusinessApi(request: Request, path: string[], client: BusinessClient, user: { id: string; email?: string }) {
   if (!['business', 'billing', 'admin'].includes(path[0])) return null;
-  const context = await businessSession(client);
+  const context = await businessSession(client,path.join('/')==='business'&&request.method==='GET');
   const method = request.method;
   const route = path.join('/');
   if (context.is_admin && path[0] !== 'admin') throw new HttpError('Esta cuenta usa el panel de administración.', 403);

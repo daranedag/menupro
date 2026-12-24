@@ -10,7 +10,10 @@ const tableName = value => {
 };
 const relations = {
   'menupro_menus:menupro_menu_sections': { key: 'menu_id', many: true },
+  'menupro_menus:menupro_restaurants': { key: 'restaurant_id', many: false },
   'menupro_menu_sections:menupro_menu_items': { key: 'section_id', many: true },
+  'menupro_menu_items:menupro_item_images': { key: 'item_id', many: true },
+  'menupro_item_images:menupro_image_assets': { key: 'asset_id', many: false },
   'menupro_operational_alerts:menupro_operational_incidents': { key: 'incident_id', many: false },
 };
 export function splitFields(text) {
@@ -31,7 +34,7 @@ function projection(table, fields, alias = 't', level = 0) {
     if (!relation) return alias + '.' + identifier(field);
     const [, label, child, columns] = relation;
     const config = relations[table + ':' + child];
-    if (!config || level > 2) throw new Error('Unsupported relation');
+    if (!config || level > 3) throw new Error('Unsupported relation');
     const childAlias = 'r' + level;
     const condition = config.many ? childAlias + '.' + identifier(config.key) + '=' + alias + '.id'
       : childAlias + '.id=' + alias + '.' + identifier(config.key);
@@ -74,6 +77,7 @@ class Query {
   range(start, end) { if (!Number.isInteger(start) || start < 0 || !Number.isInteger(end) || end < start) throw new Error('Invalid range'); this.offset = start; return this.limit(end - start + 1); }
   single() { this.cardinality = 'one'; return this; }
   maybeSingle() { this.cardinality = 'optional'; return this; }
+  forUpdate() { this.lockRows = true; return this; }
   compile() {
     const params = []; const bind = value => { params.push(value); return '$' + params.length; };
     const filter = entry => {
@@ -85,13 +89,14 @@ class Query {
     };
     const where = this.filters.length ? ' WHERE ' + this.filters.map(filter).join(' AND ') : '';
     const target = tableName(this.table) + ' AS t';
-    const encoded = (key, value) => key === 'tags' || key === 'theme' ? JSON.stringify(value) : value;
+    const encoded = (key, value) => ['tags','theme','contact'].includes(key) ? JSON.stringify(value) : value;
     let sql;
     if (this.operation === 'select') {
       sql = 'SELECT ' + projection(this.table, this.fields) + (this.countExact ? ',count(*) OVER() AS "__menupro_count"' : '') + ' FROM ' + target + where;
       if (this.sort.length) sql += ' ORDER BY ' + this.sort.map(value => 't.' + value).join(',');
       if (this.maximum !== null) sql += ' LIMIT ' + bind(this.maximum);
       if (this.offset) sql += ' OFFSET ' + bind(this.offset);
+      if (this.lockRows) sql += ' FOR UPDATE OF t';
     } else {
       if (this.operation === 'insert') {
         if (!Array.isArray(this.rows) || !this.rows.length) throw new Error('Insert requires rows');

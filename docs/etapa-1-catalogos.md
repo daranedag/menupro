@@ -1,6 +1,6 @@
 # Etapa 1 — Modelo de datos de catálogos
 
-**Estado:** implementación local en `preview`. Validación PostgreSQL local aprobada; aplicación y suite de integración de Neon Preview pendientes. No se modificó producción ni se desplegó nada.
+**Estado:** etapa aceptada por Diego. Antes de comenzar la etapa 2 se verificaron 30/30 migraciones aplicadas en la rama Neon Preview. Las incidencias y comandos de abajo corresponden al registro histórico de la implementación. No se modificó producción.
 
 ## Decisiones de compatibilidad
 

@@ -83,18 +83,20 @@ Seguimiento operativo y resultados: [preparacion-preview.md](preparacion-preview
 
 ### 1 — Base de datos y migración compatible
 
-Seguimiento: [etapa-1-catalogos.md](etapa-1-catalogos.md). Implementación local en `preview`; pendiente ejecutar y validar en Neon aislado. Diego confirmó la aceptación de la etapa 0 el 24 de diciembre de 2026.
+Seguimiento: [etapa-1-catalogos.md](etapa-1-catalogos.md). Diego aceptó la etapa 1 y autorizó avanzar; se verificaron las 30 migraciones aplicadas en Neon aislado antes de comenzar la etapa 2.
 
 - [x] 1.1 Inventariar esquema real, dependencias y funciones de negocio; decidir transición de nombres físicos y compatibilidad.
-- [ ] 1.2 Modelar establecimientos, catálogos y tipos de ítem; atributos específicos, restricciones de modalidades de precio y estados.
-- [ ] 1.3 Modelar herencia de contacto, QR general, publicación y duplicación atómica.
-- [ ] 1.4 Ampliar fuentes/activos de imágenes y asociación ordenada de hasta cinco imágenes por ítem; migrar imagen única existente. Preservar identidad del proveedor de cada activo histórico, mantener una fuente activa por cuenta y habilitar autorización de imágenes durante la demo activa.
-- [ ] 1.5 Adaptar límites de suscripción, archivado y prevención de abuso por establecimiento; preservar funciones comerciales.
-- [ ] 1.6 RLS, grants, índices y funciones prefijados `menupro_`; validar asociaciones y acceso público limitado a contenido publicado y habilitado.
-- [ ] 1.7 Migraciones nuevas en `migrations/neon/` con `pnpm db:migrate`, primero en rama aislada; preservar IDs, slugs, catálogos y QR anteriores.
+- [x] 1.2 Modelar establecimientos, catálogos y tipos de ítem; atributos específicos, restricciones de modalidades de precio y estados.
+- [x] 1.3 Modelar herencia de contacto, QR general, publicación y duplicación atómica.
+- [x] 1.4 Ampliar fuentes/activos de imágenes y asociación ordenada de hasta cinco imágenes por ítem; migrar imagen única existente. Preservar identidad del proveedor de cada activo histórico, mantener una fuente activa por cuenta y habilitar autorización de imágenes durante la demo activa.
+- [x] 1.5 Adaptar límites de suscripción, archivado y prevención de abuso por establecimiento; preservar funciones comerciales.
+- [x] 1.6 RLS, grants, índices y funciones prefijados `menupro_`; validar asociaciones y acceso público limitado a contenido publicado y habilitado.
+- [x] 1.7 Migraciones nuevas en `migrations/neon/` con `pnpm db:migrate`, primero en rama aislada; preservar IDs, slugs, catálogos y QR anteriores.
 **Salida:** esquema y migración verificables, sin pérdida de datos ni filtración entre negocios.
 
 ### 2 — BFF y compatibilidad
+
+Seguimiento: [etapa-2-bff-catalogos.md](etapa-2-bff-catalogos.md). Contratos y adaptadores implementados localmente; 59 pruebas unitarias y TypeScript OK. Pendiente aplicar la migración de registro verificado en Neon aislado, correr suites de integración y validar carga real con proveedores.
 
 - [ ] 2.1 Servicios/endpoints genéricos y contratos de establecimiento, catálogo, sección e ítem; compatibilidad temporal con rutas anteriores.
 - [ ] 2.2 Esquemas Zod por tipo de ítem, modalidades de precio y contacto; CRUD, reordenar, duplicar, publicar y archivar.

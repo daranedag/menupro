@@ -36,24 +36,30 @@ async function syncIdentity(user: NeonUser): Promise<AppUser> {
   return { id: result.rows[0].id, email: user.email, emailVerified: user.emailVerified, profile: { name: user.name ?? '' } };
 }
 
-async function scopedQuery(user: AppUser | null, query: QueryConfig) {
+async function scopedTransaction<T>(user: AppUser | null, work: (run: (query: QueryConfig) => Promise<pg.QueryResult>) => Promise<T>): Promise<T> {
   const connection = await databasePool().connect();
   try {
     await connection.query('BEGIN');
     await connection.query(user ? 'SET LOCAL ROLE menupro_authenticated' : 'SET LOCAL ROLE menupro_anon');
     await connection.query("SELECT set_config('menupro.user_id',$1,true)", [user?.id ?? '']);
     await connection.query("SET LOCAL statement_timeout='30s'");
-    const result = await connection.query(query);
+    const result = await work(query => connection.query(query));
     await connection.query('COMMIT');
     return result;
   } catch (error) { await connection.query('ROLLBACK').catch(() => {}); throw error; }
   finally { connection.release(); }
 }
 
+async function scopedQuery(user: AppUser | null, query: QueryConfig) {
+  return scopedTransaction(user, run => run(query));
+}
+
 function clientFor(user: AppUser | null) {
   const run = (query: QueryConfig) => scopedQuery(user,query);
   return {
     database: createDatabase(run),
+    transaction: <T>(work: (database: ReturnType<typeof createDatabase>) => Promise<T>) =>
+      scopedTransaction(user, execute => work(createDatabase(execute))),
     auth: { getCurrentUser: async () => ({ data: { user }, error: null }) },
     storage: {
       from(bucket: string) {

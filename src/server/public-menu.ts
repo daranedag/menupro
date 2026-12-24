@@ -10,3 +10,9 @@ export const getPublicMenu = cache(async (restaurantSlug: string, menuSlug: stri
   return data ? (data.unavailable ? { unavailable: true as const, restaurant: null, menu: null }
     : { unavailable: false as const, restaurant: data.restaurant, menu: toMenu(data.menu) }) : null;
 });
+
+export const getPublicEstablishment = cache(async (slug: string) => {
+  const {data,error}=await createPublicDatabase().database.rpc('menupro_public_establishment',{p_slug:slug});
+  if(error) throw new Error('No se pudo cargar el negocio.');
+  return data;
+});

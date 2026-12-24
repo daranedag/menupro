@@ -1,6 +1,6 @@
 // Real Postgres integration check, isolated by one transaction + ROLLBACK.
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import pg from 'pg';
 import { connectionConfig, loadValidationEnvironment } from '../../scripts/neon-migrations.mjs';
 import { createDatabase } from '../../src/lib/neon-database.mjs';
@@ -62,13 +62,17 @@ try {
     VALUES($1,'public','Prueba','https://images.example.com/test') RETURNING id`,[business])).rows[0].id;
   const assets=[];
   for(let n=0;n<6;n++){
-    const a=await db.rpc('menupro_register_image',{p_source_id:source,p_url:'https://images.example.com/test/'+n+'.jpg',p_name:'Foto '+n});
+    const a=await db.rpc('menupro_register_verified_image',{p_source_id:source,p_url:'https://images.example.com/test/'+n+'.jpg',p_name:'Foto '+n,
+      p_provider:'public',p_base_url:'https://images.example.com/test',p_folder:'/',p_connection_hash:createHash('sha256').update('').digest('hex')});
     assert.equal(a.error,null); assets.push(a.data.id);
   }
   await query('SELECT public.menupro_set_item_images($1,$2::uuid[])',[product,assets.slice(0,5)]);
   await assert.rejects(query('SELECT public.menupro_set_item_images($1,$2::uuid[])',[product,assets]),{code:'23514'});
   assert.equal((await query('SELECT count(*)::int AS n FROM public.menupro_item_images WHERE item_id=$1',[product])).rows[0].n,5);
   await query("UPDATE public.menupro_image_sources SET base_url='https://new.example.com' WHERE id=$1",[source]);
+  const stale=await db.rpc('menupro_register_verified_image',{p_source_id:source,p_url:'https://images.example.com/test/late.jpg',p_name:'Late',
+    p_provider:'public',p_base_url:'https://images.example.com/test',p_folder:'/',p_connection_hash:createHash('sha256').update('').digest('hex')});
+  assert.equal(stale.error.code,'P0001');
   assert.equal((await query('SELECT delivery_base_url FROM public.menupro_image_assets WHERE id=$1',[assets[0]])).rows[0].delivery_base_url,'https://images.example.com/test');
   const cloned=(await query('SELECT public.menupro_duplicate_catalog($1,$2,$3) AS id',[menu.data.id,'Copia','copia-'+randomUUID().slice(0,8)])).rows[0].id;
   assert.equal((await query('SELECT is_published FROM public.menupro_menus WHERE id=$1',[cloned])).rows[0].is_published,false);

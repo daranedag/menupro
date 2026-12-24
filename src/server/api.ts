@@ -10,13 +10,49 @@ import { slugify, toMenu, toSection, toDish } from '@/lib/menu.mjs';
 import { businessSession, handleBusinessApi } from './business';
 import { enforceRequestLimit } from './security';
 import { handleImagesApi } from './images';
+import { gallerySchema, validateItemState } from '@/lib/catalog-schema.mjs';
 
 type Client = Awaited<ReturnType<typeof createUserDatabase>>;
-const restaurantColumns = 'id,business_id,name,slug,phone,address,city,unit,no_physical_location,currency,theme,active,archived_at';
-const itemColumns = 'id,section_id,name,description,long_description,price,discount,image_url,image_asset_id,tags,calories,prep_time,is_vegetarian,is_spicy,available,visible,order_index';
+const restaurantColumns = 'id,business_id,name,slug,phone,address,city,unit,no_physical_location,currency,theme,active,archived_at,business_type,industry,contact';
+const itemColumns = 'id,section_id,name,description,long_description,price,discount,image_url,image_asset_id,tags,calories,prep_time,is_vegetarian,is_spicy,available,visible,order_index,item_type,price_mode,contact,sku,brand,unit,duration_minutes,service_modality';
+const itemTree = itemColumns + ',images:menupro_item_images(position,asset_id,url,asset:menupro_image_assets(delivery_provider,delivery_base_url))';
 const sectionColumns = 'id,menu_id,name,description,icon,active,visible,order_index';
-const menuColumns = 'id,restaurant_id,name,slug,description,icon,is_published,active,visible,show_call_to_action,cta_title,cta_description,phone_number,delivery_url';
-const menuTree = `${menuColumns},sections:menupro_menu_sections(${sectionColumns},items:menupro_menu_items(${itemColumns}))`;
+const menuColumns = 'id,restaurant_id,name,slug,description,icon,is_published,active,visible,show_call_to_action,cta_title,cta_description,phone_number,delivery_url,catalog_type,contact';
+const menuTree = `${menuColumns},establishment:menupro_restaurants(contact,phone),sections:menupro_menu_sections(${sectionColumns},items:menupro_menu_items(${itemTree}))`;
+
+async function saveItem(client: Client, input: Partial<z.infer<typeof dishSchema>>, sectionId?: string, itemId?: string) {
+  if (input.imageAssetIds !== undefined && (input.image !== undefined || input.imageAssetId !== undefined)) {
+    throw new HttpError('Usa la galería o la portada heredada, no ambas.');
+  }
+  return client.transaction(async db => {
+    let previous = {};
+    if (itemId) {
+      const found = await db.from('menupro_menu_items').select(itemColumns).eq('id',itemId).forUpdate().maybeSingle();
+      check(found.error); if (!found.data) throw new HttpError('Ítem no encontrado.',404);
+      previous = found.data;
+    }
+    const values = dishWrite(input as z.infer<typeof dishSchema>);
+    if (input.priceMode === 'free' || input.priceMode === 'quote') {
+      if (input.price === undefined) values.price = null;
+      if (input.discount === undefined) values.discount = 0;
+    }
+    const issues = validateItemState(values,previous);
+    if (issues.length) throw new HttpError(issues[0]);
+    if (!itemId) {
+      const created = await db.from('menupro_menu_items').insert([{...values,section_id:sectionId}]).select('id').single();
+      check(created.error); itemId = created.data.id;
+    } else if (Object.keys(values).length) {
+      const saved = await db.from('menupro_menu_items').update(values).eq('id',itemId).select('id').maybeSingle();
+      check(saved.error); if (!saved.data) throw new HttpError('Ítem no encontrado.',404);
+    }
+    if (input.imageAssetIds !== undefined) {
+      const gallery = await db.rpc('menupro_set_item_images',{p_item_id:itemId,p_asset_ids:input.imageAssetIds});
+      check(gallery.error);
+    }
+    const result = await db.from('menupro_menu_items').select(itemTree).eq('id',itemId).single();
+    check(result.error); return toDish(result.data);
+  });
+}
 
 async function body(request: Request) {
   const text = await request.text();
@@ -27,7 +63,7 @@ async function body(request: Request) {
 async function session(client: Client, user: { id: string; email?: string; profile?: Record<string, unknown> | null }) {
   const defaultName = (typeof user.profile?.name === 'string' && user.profile.name.trim())
     || user.email?.split('@')[0] || '';
-  const context = await businessSession(client);
+  const context = await businessSession(client,true);
   const restaurants = context.restaurants;
   const profile = await client.database.from('menupro_profiles').select('id,name').eq('id', user.id).maybeSingle();
   check(profile.error);
@@ -55,7 +91,10 @@ async function menuById(client: Client, id: string) {
 
 export async function handleApi(request: Request, context: { params: Promise<{ path: string[] }> }) {
   try {
-    const { path } = await context.params;
+    const { path: requestedPath } = await context.params;
+    const path = [...requestedPath];
+    if (path[0] === 'establishments') path[0] = 'restaurants';
+    if (path[0] === 'catalogs') { path[0] = 'menus'; if (path[1] === 'establishment') path[1] = 'restaurant'; }
     const method = request.method;
     if (method !== 'GET') assertSameOrigin(request);
     if (path.join('/') === 'health' && method === 'GET') {
@@ -99,6 +138,12 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
       return respond({ user: await session(signedClient, signed.data.user) });
     }
 
+    if (path[0] === 'restaurants' && path[1] === 'public' && path.length === 3 && method === 'GET') {
+      const slug = z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100).parse(path[2]);
+      const {data,error} = await createPublicDatabase().database.rpc('menupro_public_establishment',{p_slug:slug});
+      check(error); if (!data) throw new HttpError('Negocio no encontrado.',404);
+      return respond(data);
+    }
     if (path[0] === 'menus' && path[1] === 'public' && path.length === 4 && method === 'GET') {
       const { data, error } = await createPublicDatabase().database.rpc('menupro_public_menu', { p_restaurant_slug: path[2], p_menu_slug: path[3] });
       check(error);
@@ -150,21 +195,36 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
         const args = { p_business_id: context.business_id,
           p_name: input.name, p_slug: slug, p_phone: input.phone ?? '', p_address: input.address ?? '', p_city: input.city ?? '',
           p_unit: input.unit ?? '', p_no_physical_location: input.no_physical_location ?? false };
-        let created = await client.database.rpc('menupro_create_restaurant', args);
-        if (created.error?.code === '23505' && !input.slug) {
-          created = await client.database.rpc('menupro_create_restaurant', { ...args, p_slug: slug.slice(0, 90) + '-' + randomUUID().slice(0, 8) });
+        const create = (candidate: string) => client.transaction(async db => {
+          const created = await db.rpc('menupro_create_restaurant',{...args,p_slug:candidate});
+          check(created.error);
+          const fields = Object.fromEntries(Object.entries({business_type:input.business_type,industry:input.industry,contact:input.contact,theme:input.theme}).filter(([,v])=>v!==undefined));
+          if (Object.keys(fields).length) {
+            const saved = await db.from('menupro_restaurants').update(fields).eq('id',created.data).select('id').single();
+            check(saved.error);
+          }
+          const result = await db.from('menupro_restaurants').select(restaurantColumns).eq('id',created.data).single();
+          check(result.error); return result.data;
+        });
+        try { return respond(await create(slug),201); }
+        catch (error) {
+          if (!(error instanceof HttpError) || error.message !== 'Ya existe un registro con ese nombre o dirección.' || input.slug) throw error;
+          return respond(await create(slug.slice(0,90)+'-'+randomUUID().slice(0,8)),201);
         }
-        check(created.error);
-        const result = await client.database.from('menupro_restaurants').select(restaurantColumns).eq('id', created.data).single();
-        check(result.error); return respond(result.data, 201);
       }
       if (method === 'PATCH' && path.length === 2) {
         const input = restaurantSchema.partial().parse(await body(request));
-        const result = await client.database.from('menupro_restaurants').update(input).eq('id', z.string().uuid().parse(path[1]))
+        if (input.slug !== undefined) throw new HttpError('El slug permanece estable para preservar los QR.');
+        const result = await client.database.from('menupro_restaurants').update(input).eq('business_id',context.business_id).eq('id', z.string().uuid().parse(path[1]))
           .select(restaurantColumns).maybeSingle();
         check(result.error); if (!result.data) throw new HttpError('Restaurante no encontrado.', 404);
         return respond(result.data);
       }
+    }
+    if (path[0] === 'restaurants' && path.length === 3 && path[2] === 'archive' && method === 'PATCH') {
+      const {archive} = z.object({archive:z.boolean()}).strict().parse(await body(request));
+      const result = await client.database.rpc('menupro_archive_restaurant',{p_restaurant_id:z.string().uuid().parse(path[1]),p_archive:archive});
+      check(result.error); return respond(null);
     }
 
     if (path[0] === 'menus' && path[1] === 'restaurant' && path.length === 3 && method === 'GET') {
@@ -177,7 +237,8 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
       return respond(menus.map(toMenu));
     }
     if (path.join('/') === 'menus' && method === 'POST') {
-      const input = menuSchema.parse(await body(request));
+      const raw = z.record(z.unknown()).parse(await body(request));
+      const input = menuSchema.parse({...raw,restaurant_id:raw.restaurant_id ?? raw.establishmentId});
       const slug = slugify(input.name);
       if (!slug) throw new HttpError('Ingresa un nombre con letras o números.');
       const result = await client.database.from('menupro_menus').insert([{ ...menuWrite(input), slug }]).select('id').single();
@@ -200,15 +261,29 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
         check(result.error); if (!result.data) throw new HttpError('Carta no encontrada.', 404);
         return respond(null);
       }
+      if (path.length === 3 && path[2] === 'duplicate' && method === 'POST') {
+        const input = z.object({name:z.string().trim().min(1).max(255),slug:z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/).max(100).optional()}).strict().parse(await body(request));
+        const baseSlug=slugify(input.name);
+        if(!input.slug&&!baseSlug) throw new HttpError('Ingresa un nombre con letras o números.');
+        const slug = input.slug ?? (baseSlug.slice(0,90)+'-'+randomUUID().slice(0,8));
+        const result = await client.database.rpc('menupro_duplicate_catalog',{p_menu_id:id,p_name:input.name,p_slug:slug});
+        check(result.error); return respond(await menuById(client,result.data),201);
+      }
       if (path.length === 3 && path[2] === 'publish' && method === 'PATCH') {
         const input = z.object({ publish: z.boolean() }).strict().parse(await body(request));
         const result = await client.database.from('menupro_menus').update({ is_published: input.publish }).eq('id', id).select('id').maybeSingle();
         check(result.error); if (!result.data) throw new HttpError('Carta no encontrada.', 404);
         return respond(await menuById(client, id));
       }
+      if (path.length === 3 && path[2] === 'archive' && method === 'PATCH') {
+        const {archive}=z.object({archive:z.boolean()}).strict().parse(await body(request));
+        const result=await client.database.from('menupro_menus').update({active:!archive}).eq('id',id).select('id').maybeSingle();
+        check(result.error); if(!result.data) throw new HttpError('Catálogo no encontrado.',404);
+        return respond(await menuById(client,id));
+      }
       if (path[2] === 'sections' && path.length === 3) {
         if (method === 'GET') {
-          const result = await client.database.from('menupro_menu_sections').select(`${sectionColumns},items:menupro_menu_items(${itemColumns})`).eq('menu_id', id).order('order_index').limit(500);
+          const result = await client.database.from('menupro_menu_sections').select(`${sectionColumns},items:menupro_menu_items(${itemTree})`).eq('menu_id', id).order('order_index').limit(500);
           check(result.error); return respond((result.data ?? []).map(toSection));
         }
         if (method === 'POST') {
@@ -239,13 +314,12 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
       }
       if (path[2] === 'items' && path.length === 3) {
         if (method === 'GET') {
-          const result = await client.database.from('menupro_menu_items').select(itemColumns).eq('section_id', id).order('order_index').limit(1000);
+          const result = await client.database.from('menupro_menu_items').select(itemTree).eq('section_id', id).order('order_index').limit(1000);
           check(result.error); return respond((result.data ?? []).map(toDish));
         }
         if (method === 'POST') {
           const input = dishSchema.parse(await body(request));
-          const result = await client.database.from('menupro_menu_items').insert([{ ...dishWrite(input), section_id: id }]).select(itemColumns).single();
-          check(result.error); return respond(toDish(result.data), 201);
+          return respond(await saveItem(client,input,id),201);
         }
       }
       if (path[2] === 'items' && path[3] === 'reorder' && path.length === 4 && method === 'PATCH') {
@@ -254,13 +328,20 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
         check(result.error); return respond(null);
       }
     }
+    if (path[0] === 'items' && path.length === 3 && path[2] === 'images' && method === 'PUT') {
+      const input = z.object({assetIds:gallerySchema}).strict().parse(await body(request));
+      return respond(await saveItem(client,{imageAssetIds:input.assetIds},undefined,z.string().uuid().parse(path[1])));
+    }
     if (path[0] === 'items' && path.length === 2) {
       const id = z.string().uuid().parse(path[1]);
+      if (method === 'GET') {
+        const result = await client.database.from('menupro_menu_items').select(itemTree).eq('id',id).maybeSingle();
+        check(result.error); if (!result.data) throw new HttpError('Ítem no encontrado.',404);
+        return respond(toDish(result.data));
+      }
       if (method === 'PATCH') {
         const input = dishSchema.partial().parse(await body(request));
-        const result = await client.database.from('menupro_menu_items').update(dishWrite(input as z.infer<typeof dishSchema>)).eq('id', id).select(itemColumns).maybeSingle();
-        check(result.error); if (!result.data) throw new HttpError('Plato no encontrado.', 404);
-        return respond(toDish(result.data));
+        return respond(await saveItem(client,input,undefined,id));
       }
       if (method === 'DELETE') {
         const result = await client.database.from('menupro_menu_items').delete().eq('id', id).select('id').maybeSingle();
