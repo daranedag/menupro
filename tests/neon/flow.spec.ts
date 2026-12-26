@@ -78,6 +78,28 @@ test('Neon: real login, browser session, trial, public menu and tenant isolation
     await expect(page).toHaveURL(/\/app\/dashboard/);
     await expect(page.getByText('Neon '+suffix).first()).toBeVisible();
     await page.reload(); await expect(page).toHaveURL(/\/app\/dashboard/);
+    // Stage 3 UI: use the same isolated account and persisted catalog data.
+    await page.goto('http://localhost:3200/app/dashboard/menus');
+    await expect(page.getByRole('heading',{name:'Mis catálogos'})).toBeVisible();
+    await expect(page.getByText('Catálogo mixto '+suffix,{exact:true})).toBeVisible();
+    await page.getByRole('button',{name:'QR general',exact:true}).click();
+    await expect(page.getByRole('dialog').locator('canvas')).toBeVisible();
+    await page.getByRole('dialog').getByRole('button',{name:'Cerrar',exact:true}).click();
+    await page.goto('http://localhost:3200/app/dashboard/menus/'+catalog.id+'/sections/'+section.id+'/dishes/'+item.id);
+    await expect(page.locator('select[name="priceMode"]')).toHaveValue('quote');
+    await expect(page.locator('input[name="durationMinutes"]')).toHaveValue('30');
+    await expect(page.getByText('Portada',{exact:true})).toBeVisible();
+    await page.goto('http://localhost:3200/app/dashboard/menus/new');
+    await page.getByRole('radio',{name:/Servicios/}).check();
+    await page.locator('input[name="name"]').fill('Servicios UI '+suffix);
+    await page.getByLabel('Comenzar con secciones sugeridas').check();
+    await page.getByRole('button',{name:'Crear catálogo',exact:true}).click();
+    await expect(page.getByRole('heading',{name:'Servicios UI '+suffix})).toBeVisible();
+    await expect(page.getByRole('heading',{name:'Servicios principales'})).toBeVisible();
+    await page.goto('http://localhost:3200/menu/'+restaurant.slug);
+    await expect(page.getByRole('link',{name:new RegExp('Catálogo mixto '+suffix)})).toBeVisible();
+    await page.goto('http://localhost:3200/menu/'+restaurant.slug+'/'+catalog.slug);
+    await expect(page.getByText('Consultar',{exact:true})).toBeVisible();
     await context.close();
     await api.post('/api/auth/logout');
     expect((await api.get('/api/auth/session')).status()).toBe(401);

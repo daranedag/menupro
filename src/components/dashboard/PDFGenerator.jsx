@@ -4,7 +4,7 @@ import { Button } from '../ui';
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 import { api } from '@/api/client';
-import { formatPrice } from '@/lib/format-price';
+import { catalogPrice } from '@/lib/catalog-ui.mjs';
 import { getVisibleMenu } from '@/lib/menu.mjs';
 
 export default function PDFGenerator({ menu }) {
@@ -113,7 +113,7 @@ export default function PDFGenerator({ menu }) {
 
               // Price al lado del nombre
               doc.setFont('helvetica', 'normal');
-              const priceText = formatPrice(dish.price);
+              const priceText = catalogPrice(dish);
               const priceWidth = doc.getTextWidth(priceText);
               doc.text(priceText, 190 - priceWidth, currentY + 5);
 
@@ -149,7 +149,7 @@ export default function PDFGenerator({ menu }) {
               doc.text(dish.name, 25, yPosition);
 
               doc.setFont('helvetica', 'normal');
-              const priceText = formatPrice(dish.price);
+              const priceText = catalogPrice(dish);
               const priceWidth = doc.getTextWidth(priceText);
               doc.text(priceText, 190 - priceWidth, yPosition);
 
@@ -181,7 +181,7 @@ export default function PDFGenerator({ menu }) {
 
             // Price
             doc.setFont('helvetica', 'normal');
-            const priceText = formatPrice(dish.price);
+            const priceText = catalogPrice(dish);
             const priceWidth = doc.getTextWidth(priceText);
             doc.text(priceText, 190 - priceWidth, yPosition);
 

@@ -1,18 +1,19 @@
 'use client';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 import { QRCodeCanvas } from 'qrcode.react';
 import { Button, Modal } from '../ui';
 import { QrCode, Copy, Download } from 'lucide-react';
+import { useAuth } from '@/contexts/AuthContext';
 import { useMenuLink } from './useMenuLink';
 
-export default function QRGenerator({ menuId, menuName }) {
+export default function QRGenerator({ menuId, menuName, general = false, published = false }) {
   const [showQR, setShowQR] = useState(false);
   
   // URL del menú público
-  const { url: menuUrl, isPublished } = useMenuLink(menuId);
+  const { url, origin, isPublished: individualPublished } = useMenuLink(menuId); const { user } = useAuth(); const qrId = useId(); const [notice,setNotice] = useState(""); const menuUrl = general && origin && user?.activeRestaurantSlug ? origin + "/menu/" + encodeURIComponent(user.activeRestaurantSlug) : url; const isPublished = general ? published : individualPublished;
 
   const downloadQR = () => {
-    const canvas = document.getElementById('qr-code-canvas');
+    const canvas = document.getElementById(qrId);
     if (canvas) {
       const url = canvas.toDataURL('image/png');
       const link = document.createElement('a');
@@ -22,34 +23,31 @@ export default function QRGenerator({ menuId, menuName }) {
     }
   };
 
-  const copyLink = () => {
-    navigator.clipboard.writeText(menuUrl);
-    alert('¡Link copiado al portapapeles!');
-  };
+  const copyLink = async () => { try { await navigator.clipboard.writeText(menuUrl); setNotice("Enlace copiado."); } catch { setNotice("No se pudo copiar. Selecciona el enlace manualmente."); } };
 
   return (
     <>
       <Button variant="outline" disabled={!menuUrl} onClick={() => setShowQR(true)}>
         <QrCode size={18} className="inline mr-2" />
-        Generar QR
+        {general ? "QR general" : "QR del catálogo"}
       </Button>
 
       <Modal
         isOpen={showQR}
         onClose={() => setShowQR(false)}
-        title="Código QR del Menú"
+        title={general ? "QR general del establecimiento" : "QR del catálogo"}
       >
         <div className="text-center">
-          {!isPublished && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-800">Publica la carta para que tus clientes puedan abrir este QR.</p>}
+          {!isPublished && <p role="status" className="mb-4 rounded-lg bg-amber-50 p-3 text-amber-800">Publica y activa al menos un catálogo para que tus clientes puedan acceder.</p>}
           <p className="text-muted mb-6">
-            Escanea este código QR para acceder al menú digital
+            {general ? "Escanea para elegir entre los catálogos publicados." : "Escanea para acceder al catálogo."}
           </p>
           
           <div className="flex justify-center mb-6">
             <div className="p-4 bg-white border-4 border-gray-200 rounded-lg">
               <QRCodeCanvas
                 style={{ maxWidth: '100%', height: 'auto' }}
-                id="qr-code-canvas"
+                id={qrId}
                 value={menuUrl}
                 size={256}
                 level="H"
@@ -58,12 +56,12 @@ export default function QRGenerator({ menuId, menuName }) {
             </div>
           </div>
 
-          <div className="mb-6">
-            <label htmlFor="menu-public-link" className="mb-2 block text-sm text-muted">Enlace de tu carta</label>
+          <div className="mb-6">{notice&&<p role="status" className="text-sm text-muted">{notice}</p>}
+            <label htmlFor={qrId+"-link"} className="mb-2 block text-sm text-muted">Enlace público</label>
             <div className="flex flex-wrap gap-2">
               <input
                 type="text"
-                id="menu-public-link"
+                id={qrId+"-link"}
                 value={menuUrl}
                 readOnly
                 className="min-w-0 flex-1 px-3 py-2 border rounded-lg text-sm bg-canvas"

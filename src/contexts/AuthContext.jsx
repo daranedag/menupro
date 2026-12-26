@@ -29,7 +29,7 @@ export function AuthProvider({ children }) {
   };
   const createRestaurant = async input => {
     const payload = { name: input.name, ...(input.slug ? { slug: input.slug } : {}),
-      ...(input.phone !== undefined ? { phone: input.phone, address: input.address, city: input.city, unit: input.unit, no_physical_location: input.no_physical_location } : {}) };
+      ...Object.fromEntries(Object.entries(input).filter(([key,value]) => ["phone","address","city","unit","no_physical_location","business_type","industry","contact"].includes(key) && value !== undefined)) };
     const { data } = await api.post('/api/restaurants', payload);
     await api.post('/api/auth/restaurant', { id: data.id });
     await loadSession(); return data;

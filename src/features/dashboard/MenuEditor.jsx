@@ -27,13 +27,13 @@ import {
   verticalListSortingStrategy,
 } from '@dnd-kit/sortable';
 import { CSS } from '@dnd-kit/utilities';
-import { formatPrice } from '@/lib/format-price';
+import { catalogPrice, catalogTypes, itemLabels } from '@/lib/catalog-ui.mjs';
 import GuidedTour from '@/components/dashboard/GuidedTour';
 import DishStatusSelect from '@/components/dashboard/DishStatusSelect';
 import { getDishStatus } from '@/lib/menu.mjs';
 
 // Componente para Sección Sortable
-function SortableSection({ section, menuId, onDeleteSection, onToggleSection, onDeleteDish }) {
+function SortableSection({ section, menuId, catalogType, onDeleteSection, onToggleSection, onDeleteDish }) {
   const { theme } = useTheme();
   const isDark = theme.mode === 'dark';
   const {
@@ -82,13 +82,9 @@ function SortableSection({ section, menuId, onDeleteSection, onToggleSection, on
               {section.isActive ? 'Activo' : 'Inactivo'}
             </Badge>
           </div>
-          <div className="flex gap-2">
-            <Link href={`/app/dashboard/menus/${menuId}/sections/${section.id}/dishes/new`}>
-              <Button variant="primary" size="sm">
-                <Plus size={16} className="inline mr-1" />
-                Plato
-              </Button>
-            </Link>
+          <div className="flex flex-wrap gap-2"><Link className="ui-button border border-line px-3 py-1.5 text-sm" href={`/app/dashboard/menus/${menuId}/sections/${section.id}/edit`}>Editar sección</Link>
+            <Link href={`/app/dashboard/menus/${menuId}/sections/${section.id}/dishes/new`} className="ui-button bg-action px-3 py-2 text-white"><Plus size={16} className="inline mr-1" />
+                {catalogType === "mixed" ? "Ítem" : itemLabels[catalogTypes[catalogType]?.itemType || "dish"]}</Link>
             <Button
               variant={section.isActive ? 'warning' : 'success'}
               size="sm"
@@ -120,10 +116,8 @@ function SortableSection({ section, menuId, onDeleteSection, onToggleSection, on
           />
         ) : (
           <div className={`text-center py-8 ${isDark ? 'text-muted' : 'text-muted'}`}>
-            <p className="mb-3">No hay platos en esta sección</p>
-            <Link href={`/app/dashboard/menus/${menuId}/sections/${section.id}/dishes/new`}>
-              <Button variant="outline" size="sm">Agregar Primer Plato</Button>
-            </Link>
+            <p className="mb-3">No hay ítems en esta sección</p>
+            <Link href={`/app/dashboard/menus/${menuId}/sections/${section.id}/dishes/new`} className="ui-button border border-line px-3 py-2 text-ink hover:bg-canvas">Agregar primer ítem</Link>
           </div>
         )}
       </div>
@@ -207,7 +201,7 @@ function SortableDish({ dish, menuId, sectionId, onDelete }) {
       }`}
     >
       <button
-        aria-label={`Mover plato ${dish.name}`}
+        aria-label={`Mover ítem ${dish.name}`}
         {...attributes}
         {...listeners}
         className={`cursor-grab active:cursor-grabbing ${
@@ -225,12 +219,12 @@ function SortableDish({ dish, menuId, sectionId, onDelete }) {
       )}
       <div className="min-w-0 flex-grow">
         <div className="flex flex-wrap items-center gap-2 mb-1">
-          <h4 className={`font-semibold ${isDark ? 'text-white' : 'text-ink'}`}>{dish.name}</h4>
+          <span className="text-xs text-muted">{itemLabels[dish.itemType] || "Plato"}</span><h4 className={`font-semibold ${isDark ? 'text-white' : 'text-ink'}`}>{dish.name}</h4>
           {dish.discount > 0 && (
             <Badge variant="discount" size="sm">-{dish.discount}%</Badge>
           )}
           <Badge variant={status === 'available' ? 'success' : status === 'unavailable' ? 'warning' : 'default'} size="sm">
-            {status === 'available' ? 'Disponible' : status === 'unavailable' ? 'No disponible' : 'Oculto'}
+            {status === 'available' ? 'Disponible' : status === 'unavailable' ? (dish.itemType==='product'?'Agotado':'No disponible') : 'Oculto'}
           </Badge>
         </div>
         <p className={`text-sm line-clamp-1 ${isDark ? 'text-muted' : 'text-muted'}`}>{dish.description}</p>
@@ -239,23 +233,19 @@ function SortableDish({ dish, menuId, sectionId, onDelete }) {
         {hasDiscount ? (
           <div>
             <p className={`text-sm line-through mb-0.5 ${isDark ? 'text-muted' : 'text-muted'}`}>
-              {formatPrice(dish.price)}
+              {catalogPrice(dish)}
             </p>
             <p className="text-lg font-bold text-red-600">
-              {formatPrice(finalPrice)}
+              {catalogPrice(dish, finalPrice)}
             </p>
           </div>
         ) : (
-          <p className="text-lg font-semibold text-ink">{formatPrice(dish.price)}</p>
+          <p className="text-lg font-semibold text-ink">{catalogPrice(dish)}</p>
         )}
       </div>
       <div className="flex flex-wrap items-center gap-2">
-        <Link href={`/app/dashboard/menus/${menuId}/sections/${sectionId}/dishes/${dish.id}`}>
-          <Button variant="ghost" size="sm" title="Editar">
-            <Edit size={16} />
-          </Button>
-        </Link>
-        <DishStatusSelect value={status} label={`Estado de ${dish.name}`} disabled={savingStatus}
+        <Link href={`/app/dashboard/menus/${menuId}/sections/${sectionId}/dishes/${dish.id}`} className="ui-button border border-line px-3 py-2 text-ink hover:bg-canvas" aria-label="Editar"><Edit size={16} /></Link>
+        <DishStatusSelect unavailableLabel={dish.itemType==="product"?"Agotado":"No disponible"} value={status} label={`Estado de ${dish.name}`} disabled={savingStatus}
           onChange={async nextStatus => {
             setSavingStatus(true);
             try { await setDishStatus(menuId, sectionId, dish.id, nextStatus); }
@@ -315,11 +305,9 @@ function MenuEditor() {
           <div className="text-center py-12">
             <span className="text-6xl mb-4 block">❌</span>
             <h3 className={`text-xl font-semibold mb-2 ${isDark ? 'text-white' : 'text-ink'}`}>
-              Carta no encontrada
+              Catálogo no encontrado
             </h3>
-            <Link href="/app/dashboard/menus">
-              <Button variant="primary">Volver a Cartas</Button>
-            </Link>
+            <Link href="/app/dashboard/menus" className="ui-button bg-action px-3 py-2 text-white">Volver a catálogos</Link>
           </div>
         </Card>
       </DashboardLayout>
@@ -363,7 +351,7 @@ function MenuEditor() {
   };
 
   const handleDeleteDish = (sectionId, dishId, dishName) => {
-    if (window.confirm(`¿Eliminar plato "${dishName}"?`)) {
+    if (window.confirm(`¿Eliminar ítem "${dishName}"?`)) {
       deleteDish(menuId, sectionId, dishId);
     }
   };
@@ -375,7 +363,7 @@ function MenuEditor() {
         <div className="flex items-center justify-between mb-6">
           <div>
             <Link data-tour="tour-back" href="/app/dashboard/menus" className="text-brand hover:text-brand text-sm mb-2 inline-block">
-              ← Volver a Cartas
+              ← Volver a catálogos
             </Link>
             <div className="flex items-center gap-3">
               <span className="text-4xl">{menu.icon}</span>
@@ -392,12 +380,8 @@ function MenuEditor() {
         {/* Actions */}
         <GuidedTour scope="editor" />
         <div className="flex flex-wrap gap-3 mb-6">
-          <Link data-tour="tour-sections" href={`/app/dashboard/menus/${menuId}/sections/new`}>
-            <Button variant="primary">
-              <Plus size={18} className="inline mr-2" />
-              Nueva Sección
-            </Button>
-          </Link>
+          <Link data-tour="tour-sections" href={`/app/dashboard/menus/${menuId}/sections/new`} className="ui-button bg-action px-3 py-2 text-white"><Plus size={18} className="inline mr-2" />
+              Nueva Sección</Link>
           <Button data-tour="tour-preview" variant="outline" onClick={() => setShowPreview(true)}>
             <Eye size={18} className="inline mr-2" />
             Vista Previa
@@ -405,16 +389,12 @@ function MenuEditor() {
           <MobilePreview menuId={menuId} />
           <div data-tour="tour-share" className="flex flex-wrap gap-3"><PDFGenerator menu={menu} />
           <QRGenerator menuId={menuId} menuName={menu.name} /></div>
-          <Link href={`/app/dashboard/menus/${menuId}/edit`}>
-            <Button variant="outline">
-              <Edit size={18} className="inline mr-2" />
-              Editar Carta
-            </Button>
-          </Link>
+          <Link href={`/app/dashboard/menus/${menuId}/edit`} className="ui-button border border-line px-3 py-2 text-ink hover:bg-canvas"><Edit size={18} className="inline mr-2" />
+              Editar catálogo</Link>
         </div>
 
         {/* Sections List with Drag & Drop */}
-        <p className="mb-4 text-sm text-muted">Los platos «No disponibles» siguen visibles en la carta con un aviso. Los platos «Ocultos» no aparecen para tus clientes.</p>
+        <p className="mb-4 text-sm text-muted">Los ítems no disponibles siguen visibles con un aviso. Los ítems ocultos no aparecen para tus clientes.</p>
         <div className="space-y-4">
           {menu.sections && menu.sections.length > 0 ? (
             <DndContext
@@ -429,7 +409,7 @@ function MenuEditor() {
                   <SortableSection
                     key={section.id}
                     section={section}
-                    menuId={menuId}
+                    menuId={menuId} catalogType={menu.catalogType}
                     onDeleteSection={handleDeleteSection}
                     onToggleSection={(sectionId) => toggleSectionStatus(menuId, sectionId)}
                     onDeleteDish={handleDeleteDish}
@@ -460,9 +440,7 @@ function MenuEditor() {
                 <p className={`mb-6 ${isDark ? 'text-muted' : 'text-muted'}`}>
                   Crea tu primera sección para organizar tu menú
                 </p>
-                <Link href={`/app/dashboard/menus/${menuId}/sections/new`}>
-                  <Button variant="primary">Crear Primera Sección</Button>
-                </Link>
+                <Link href={`/app/dashboard/menus/${menuId}/sections/new`} className="ui-button bg-action px-3 py-2 text-white">Crear Primera Sección</Link>
               </div>
             </Card>
           )}

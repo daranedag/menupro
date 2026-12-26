@@ -8,18 +8,18 @@ import './guided-tour.css';
 const stepsByScope = {
   home: [
     ['tour-welcome', 'Tu demo ya está lista', 'Te mostramos dónde empezar. Puedes cerrar esta guía con la X o con Escape y repetirla cuando quieras.'],
-    ['tour-menu', 'Empieza por tu carta', 'Abre tu carta de ejemplo para cambiar sus platos y precios, o crea una nueva. Dentro del editor encontrarás otro recorrido con los pasos para prepararla.'],
-    ['tour-appearance', 'Dale tu estilo', 'En Apariencia puedes elegir los colores y la tipografía de la carta de tu restaurante.'],
-    ['tour-publish', 'Publica cuando esté lista', 'En Mis cartas, usa Publicar. Mantén la carta activa y visible para que tus clientes puedan consultarla.'],
+    ['tour-menu', 'Empieza por tu catálogo', 'Elige una carta, catálogo de productos, servicios o mixto. Cambia sus ítems y precios. Dentro del editor encontrarás otro recorrido con los pasos para prepararlo.'],
+    ['tour-appearance', 'Dale tu estilo', 'En Apariencia puedes elegir los colores y la tipografía de el catálogo de tu negocio.'],
+    ['tour-publish', 'Publica cuando esté listo', 'En Mis catálogos, usa Publicar. Mantén el catálogo activo y visible para que tus clientes puedan consultarlo.'],
     ['tour-subscription', 'Consulta tu demo', 'En Suscripción verás las fechas y las opciones para continuar. La demo no realiza cobros automáticos.'],
-    ['tour-help', 'Tu ayuda, siempre a mano', 'Repite el recorrido o descarga el manual PDF. Tu siguiente paso: abrir la carta y editar tu primer plato.'],
+    ['tour-help', 'Tu ayuda, siempre a mano', 'Repite el recorrido o descarga el manual PDF. Tu siguiente paso: abrir el catálogo y editar tu primer ítem.'],
   ],
   editor: [
-    ['tour-sections', 'Organiza tu carta', 'Las secciones agrupan los platos, por ejemplo Entradas, Fondos y Bebidas. Usa Nueva Sección para agregar otra categoría.'],
-    ['tour-dishes', 'Edita platos y precios', 'El lápiz junto a cada plato abre su ficha. Cambia el nombre, precio y descripción, y pulsa Guardar Cambios. El botón Plato agrega uno nuevo.'],
+    ['tour-sections', 'Organiza tu catálogo', 'Las secciones agrupan ítems por categorías, como entradas, accesorios o servicios. Usa Nueva Sección para agregar otra categoría.'],
+    ['tour-dishes', 'Edita ítems y precios', 'El lápiz junto a cada ítem abre su ficha. Cambia el nombre, precio y descripción, y pulsa Guardar Cambios. Agrega platos, productos o servicios según el tipo de catálogo.'],
     ['tour-preview', 'Revisa antes de compartir', 'Vista Previa te permite comprobar el contenido. También puedes revisar cómo se verá en un teléfono.'],
-    ['tour-share', 'Comparte con QR o PDF', 'Generar QR permite copiar el enlace y descargar el código. Publica primero desde Mis cartas. Descargar PDF crea una copia que debes volver a generar cuando cambies la carta.'],
-    ['tour-back', 'El último paso: publicar', 'Vuelve a Mis cartas y pulsa Publicar cuando hayas revisado todo. El tour solo explica los controles; tú decides qué editar y cuándo publicar.'],
+    ['tour-share', 'Comparte con QR o PDF', 'QR del catálogo permite copiar el enlace y descargar el código. Publica primero desde Mis catálogos. Descargar PDF crea una copia que debes volver a generar cuando cambies el catálogo.'],
+    ['tour-back', 'El último paso: publicar', 'Vuelve a Mis catálogos y pulsa Publicar cuando hayas revisado todo. El tour solo explica los controles; tú decides qué editar y cuándo publicar.'],
   ],
 };
 

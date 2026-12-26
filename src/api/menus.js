@@ -13,3 +13,4 @@ export const updateDish = (id, data) => api.patch(`/api/items/${id}`, data);
 export const deleteDish = id => api.delete(`/api/items/${id}`);
 export const reorderSectionsApi = (id, sections) => api.patch(`/api/menus/${id}/sections/reorder`, { ids: sections.map(section => section.id) });
 export const reorderSectionItems = (id, items) => api.patch(`/api/sections/${id}/items/reorder`, { ids: items.map(item => item.id) });
+export const duplicateMenu = (id, data) => api.post(`/api/catalogs/${id}/duplicate`, data);

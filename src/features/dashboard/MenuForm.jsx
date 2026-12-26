@@ -2,232 +2,76 @@
 import { useState } from 'react';
 import { useNavigate } from '@/lib/navigation';
 import { useParams } from 'next/navigation';
+import { useMenu } from '@/contexts/MenuContext';
+import { useAuth } from '@/contexts/AuthContext';
+import { Button, Input, Card, Spinner } from '@/components/ui';
+import DashboardLayout from '@/layouts/DashboardLayout';
+import ContactFields from '@/components/dashboard/ContactFields';
+import { catalogTypes, contactPayload, allowedItemTypes } from '@/lib/catalog-ui.mjs';
 
-import { useMenu } from '../../contexts/MenuContext';
-import { useTheme } from '../../contexts/ThemeContext';
-import { Button, Input, Card } from '../../components/ui';
-import DashboardLayout from '../../layouts/DashboardLayout';
-
-function MenuForm() {
+export default function MenuForm() {
   const { menuId } = useParams();
-  const [saving, setSaving] = useState(false);
-  const navigate = useNavigate();
-  const { menus, createMenu, updateMenu } = useMenu();
-  const { theme } = useTheme();
-  const isDark = theme.mode === 'dark';
-  
-  const isEditing = !!menuId;
-  const existingMenu = isEditing ? menus.find(m => m.id === menuId) : null;
-
-  const [formData, setFormData] = useState({
-    name: existingMenu?.name || '',
-    icon: existingMenu?.icon || '🍽️',
-    description: existingMenu?.description || '',
-    showCallToAction: existingMenu?.showCallToAction ?? true,
-    ctaTitle: existingMenu?.ctaTitle || '¿Te gustó nuestro menú?',
-    ctaDescription: existingMenu?.ctaDescription || 'Reserva tu mesa o haz tu pedido ahora',
-    phoneNumber: existingMenu?.phoneNumber || '',
-    deliveryUrl: existingMenu?.deliveryUrl || '',
-  });
-
-  const handleChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.value,
-    });
-  };
-
-  const handleCheckboxChange = (e) => {
-    setFormData({
-      ...formData,
-      [e.target.name]: e.target.checked,
-    });
-  };
-
-  const handleSubmit = async (e) => {
-    e.preventDefault();
-    setSaving(true);
-    try {
-    if (isEditing) {
-      await updateMenu(menuId, formData);
-    } else {
-      const created = await createMenu(formData);
-      if (created?.id) {
-        navigate(`/app/dashboard/menus/${created.id}`);
-        return;
-      }
-    }
-
-    navigate('/app/dashboard/menus');
-    } catch { /* The shared provider displays the save error. */ }
-    finally { setSaving(false); }
-  };
-
-  return (
-    <DashboardLayout>
-      <div className="max-w-2xl mx-auto">
-        <div className="mb-6">
-          <h2 className={`text-3xl font-bold ${isDark ? 'text-white' : 'text-ink'}`}>
-            {isEditing ? 'Editar Carta' : 'Nueva Carta'}
-          </h2>
-          <p className={`mt-1 ${isDark ? 'text-muted' : 'text-muted'}`}>
-            {isEditing ? 'Actualiza la información de tu carta' : 'Crea una nueva carta para tu menú'}
-          </p>
-        </div>
-
-        <Card>
-          <form onSubmit={handleSubmit} className="space-y-6">
-            <Input
-              label="Nombre de la Carta"
-              name="name"
-              placeholder="Ej: Desayuno, Almuerzo, Bebidas"
-              value={formData.name}
-              onChange={handleChange}
-              required
-              helperText="Nombre descriptivo de la carta"
-            />
-
-            <div>
-              <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-muted' : 'text-ink'}`}>
-                Icono / Emoji
-              </label>
-              <div className="flex gap-2">
-                <input
-                  type="text"
-                  name="icon"
-                  value={formData.icon}
-                  onChange={handleChange}
-                  className={`w-20 px-4 py-2 text-center text-2xl border rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent ${
-                    isDark ? 'bg-elevated border-line text-white' : 'bg-surface border-line text-ink'
-                  }`}
-                  maxLength="2"
-                />
-                <div className="flex-1">
-                  <div className="flex flex-wrap gap-2">
-                    {['🍽️', '🌅', '🍹', '☕', '🍕', '🍔', '🥗', '🍰', '🍷', '🍜'].map((emoji) => (
-                      <button
-                        key={emoji}
-                        type="button"
-                        onClick={() => setFormData({ ...formData, icon: emoji })}
-                        className={`text-2xl p-2 rounded transition-colors ${
-                          isDark ? 'hover:bg-elevated' : 'hover:bg-canvas'
-                        }`}
-                      >
-                        {emoji}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-              <p className={`text-sm mt-1 ${isDark ? 'text-muted' : 'text-muted'}`}>Selecciona un emoji o escribe uno</p>
-            </div>
-
-            <div>
-              <label className={`block text-sm font-medium mb-2 ${isDark ? 'text-muted' : 'text-ink'}`}>
-                Descripción (Opcional)
-              </label>
-              <textarea
-                name="description"
-                value={formData.description}
-                onChange={handleChange}
-                rows="3"
-                placeholder="Ej: 6:00 AM - 11:00 AM, Disponible todo el día"
-                className={`w-full px-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand focus:border-transparent ${
-                  isDark ? 'bg-elevated border-line text-white placeholder-muted' : 'bg-surface border-line text-ink placeholder-muted'
-                }`}
-              />
-              <p className={`text-sm mt-1 ${isDark ? 'text-muted' : 'text-muted'}`}>
-                Información adicional como horarios o disponibilidad
-              </p>
-            </div>
-
-            {/* Call to Action Settings */}
-            <div className={`border-t pt-6 ${isDark ? 'border-line' : 'border-line'}`}>
-              <h3 className={`text-lg font-semibold mb-4 ${isDark ? 'text-white' : 'text-ink'}`}>
-                Llamado a la Acción (CTA)
-              </h3>
-              
-              <div className="mb-4">
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    name="showCallToAction"
-                    checked={formData.showCallToAction}
-                    onChange={handleCheckboxChange}
-                    className="w-4 h-4 text-brand rounded"
-                  />
-                  <span className={`text-sm font-medium ${
-                    isDark ? 'text-muted' : 'text-ink'
-                  }`}>
-                    Mostrar sección de contacto en el menú público
-                  </span>
-                </label>
-                <p className={`text-sm mt-1 ml-6 ${
-                  isDark ? 'text-muted' : 'text-muted'
-                }`}>
-                  Incluye botones de llamada y delivery al final del menú
-                </p>
-              </div>
-
-              {formData.showCallToAction && (
-                <div className="space-y-4 ml-6 pl-4 border-l-2 border-brand">
-                  <Input
-                    label="Título del CTA"
-                    name="ctaTitle"
-                    placeholder="¿Te gustó nuestro menú?"
-                    value={formData.ctaTitle}
-                    onChange={handleChange}
-                  />
-
-                  <Input
-                    label="Descripción del CTA"
-                    name="ctaDescription"
-                    placeholder="Reserva tu mesa o haz tu pedido ahora"
-                    value={formData.ctaDescription}
-                    onChange={handleChange}
-                  />
-
-                  <Input
-                    label="Número de Teléfono"
-                    name="phoneNumber"
-                    type="tel"
-                    placeholder="+1234567890"
-                    value={formData.phoneNumber}
-                    onChange={handleChange}
-                    helperText="Formato: +código país y número sin espacios"
-                  />
-
-                  <Input
-                    label="URL de Delivery"
-                    name="deliveryUrl"
-                    type="url"
-                    placeholder="https://delivery.com/tu-restaurante"
-                    value={formData.deliveryUrl}
-                    onChange={handleChange}
-                    helperText="Link a tu plataforma de delivery (Uber Eats, Rappi, etc.)"
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="flex gap-3 pt-4">
-              <Button type="submit" variant="primary" size="lg" disabled={saving}>
-                {isEditing ? 'Guardar Cambios' : 'Crear Carta'}
-              </Button>
-              <Button
-                type="button"
-                variant="ghost"
-                size="lg"
-                onClick={() => navigate('/app/dashboard/menus')}
-              >
-                Cancelar
-              </Button>
-            </div>
-          </form>
-        </Card>
-      </div>
-    </DashboardLayout>
-  );
+  const { menus, isLoading } = useMenu();
+  const { user } = useAuth();
+  const existing = menus.find(m=>m.id===menuId);
+  const establishment = user?.restaurants?.find(r=>r.id===user.activeRestaurantId);
+  return <DashboardLayout><div className="mx-auto max-w-3xl">
+    {menuId && !existing ? (isLoading ? <Spinner label="Cargando catálogo…" /> : <Card>Catálogo no encontrado.</Card>) :
+      <Editor key={menuId || user?.activeRestaurantId} existing={existing} initialType={establishment?.business_type} />}
+  </div></DashboardLayout>;
 }
-
-export default MenuForm;
+function Editor({existing,initialType}) {
+  const navigate=useNavigate();
+  const {createMenu,updateMenu,createSection}=useMenu();
+  const initial=catalogTypes[initialType] ? initialType : 'gastronomy';
+  const [form,setForm]=useState(()=>({name:existing?.name||'',description:existing?.description||'',icon:existing?.icon||catalogTypes[initial].icon,catalogType:existing?.catalogType||initial,
+    contact:existing?.contact||{mode:'inherit'},ctaTitle:existing?.ctaTitle||'',ctaDescription:existing?.ctaDescription||''}));
+  const [contactChanged,setContactChanged]=useState(false);
+  const [template,setTemplate]=useState(false);
+  const [saving,setSaving]=useState(false);
+  const [error,setError]=useState('');
+  const [createdId,setCreatedId]=useState(null);
+  const change=e=>setForm(p=>({...p,[e.target.name]:e.target.value}));
+  const itemTypes=new Set(existing?.sections?.flatMap(s=>s.items.map(i=>i.itemType||'dish'))||[]);
+  async function submit(e) {
+    e.preventDefault();setSaving(true);setError('');
+    try {
+      const contact=contactPayload(form.contact);
+      if(contact.mode==='custom'&&!contact.phone&&!contact.url) throw new Error('Configura WhatsApp o un enlace externo.');
+      const data={...form,contact,...(contactChanged?{showCallToAction:contact.mode!=='disabled',phoneNumber:contact.phone||'',deliveryUrl:contact.url||''}:{})};
+      if(existing){await updateMenu(existing.id,data);navigate('/app/dashboard/menus/'+existing.id);return;}
+      const created=await createMenu(data);setCreatedId(created.id);
+      if(template) {
+        try {for(const [index,name] of catalogTypes[form.catalogType].sections.entries()) await createSection(created.id,{name,description:'',order_index:index});}
+        catch {setError('El catálogo se creó, pero no se pudieron agregar todas las secciones sugeridas. Puedes completarlas en el editor.');return;}
+      }
+      navigate('/app/dashboard/menus/'+created.id);
+    } catch(e){setError(e.message);} finally {setSaving(false);}
+  }
+  return <>
+    <h2 className="text-3xl font-bold text-ink">{existing?'Editar catálogo':'Nuevo catálogo'}</h2>
+    <p className="mb-6 mt-2 text-muted">Define cómo presentarás tu oferta a tus clientes.</p>
+    <Card><form onSubmit={submit} className="space-y-6">
+      <fieldset disabled={saving||!!createdId}><legend className="mb-3 font-semibold text-ink">Tipo de catálogo</legend>
+        <div className="grid gap-3 sm:grid-cols-2">{Object.entries(catalogTypes).map(([key,type])=>{
+          const incompatible=[...itemTypes].some(t=>!allowedItemTypes(key).includes(t));
+          return <label key={key} className={'flex cursor-pointer items-start gap-3 rounded-xl border p-4 '+(form.catalogType===key?'border-brand bg-brand-soft':'border-line hover:bg-canvas')+(incompatible?' opacity-50':'')}>
+            <input type="radio" name="catalogType" value={key} checked={form.catalogType===key} disabled={incompatible} onChange={()=>setForm(p=>({...p,catalogType:key,icon:existing?p.icon:type.icon}))} className="mt-1 accent-brand" />
+            <span><span className="block font-semibold text-ink">{type.icon} {type.label}</span><span className="mt-1 block text-sm text-muted">{type.example}{incompatible?' · Contiene ítems incompatibles':''}</span></span>
+          </label>;
+        })}</div>
+      </fieldset>
+      <Input label="Nombre del catálogo" name="name" value={form.name} onChange={change} required maxLength={255} placeholder="Ej. Colección de verano" />
+      <Input label="Icono (emoji)" name="icon" value={form.icon} onChange={change} maxLength={20} />
+      <label className="block text-sm font-medium text-ink">Descripción (opcional)<textarea name="description" value={form.description} onChange={change} rows={3} maxLength={2000} className="ui-input mt-2 w-full border border-line bg-surface p-3 text-ink" /></label>
+      {!existing && <label className="flex items-start gap-3 rounded-xl border border-line p-4 text-sm"><input className="mt-1" type="checkbox" checked={template} onChange={e=>setTemplate(e.target.checked)} /><span><strong className="block text-ink">Comenzar con secciones sugeridas</strong><span className="text-muted">{catalogTypes[form.catalogType].sections.join(' · ')}</span></span></label>}
+      {existing?.contact?.mode==='inherit' && (existing.phoneNumber||existing.deliveryUrl||existing.showCallToAction===false) && !contactChanged && <p className="text-sm text-muted">Este catálogo conserva su contacto anterior. <button type="button" className="ml-1 text-brand underline" onClick={()=>{setContactChanged(true);setForm(p=>({...p,contact:{mode:"inherit"}}));}}>Usar contacto general y quitar la configuración anterior</button>.</p>}
+      <ContactFields value={form.contact} onChange={contact=>{setContactChanged(true);setForm(p=>({...p,contact}));}} parent="el negocio" />
+      {form.catalogType==="gastronomy"&&<details className="rounded-xl border border-line p-4"><summary className="cursor-pointer text-sm font-semibold text-ink">Texto de contacto de la carta tradicional</summary><div className="mt-3 space-y-3"><Input label="Título de contacto" name="ctaTitle" value={form.ctaTitle} onChange={change} maxLength={255}/><Input label="Descripción de contacto" name="ctaDescription" value={form.ctaDescription} onChange={change} maxLength={2000}/></div></details>}{error&&<p role="alert" className="text-sm text-red-600">{error}</p>}
+      <div className="flex flex-wrap gap-3 border-t border-line pt-4">
+        {createdId?<Button onClick={()=>navigate('/app/dashboard/menus/'+createdId)}>Abrir catálogo creado</Button>:<Button type="submit" disabled={saving}>{saving?'Guardando…':existing?'Guardar cambios':'Crear catálogo'}</Button>}
+        <Button variant="ghost" onClick={()=>navigate('/app/dashboard/menus')}>Cancelar</Button>
+      </div>
+    </form></Card>
+  </>;
+}

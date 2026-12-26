@@ -11,5 +11,5 @@ export function useMenuLink(menuId) {
   useEffect(() => { setOrigin(window.location.origin); }, []);
   const menu = menus.find(menu => menu.id === menuId);
   const restaurant = user?.restaurants?.find(restaurant => restaurant.id === menu?.restaurantId);
-  return { url: restaurant && menu ? origin + menuPath(restaurant.slug, menu.slug) : '', isPublished: !!menu?.isPublished };
+  return { url: origin && restaurant && menu ? origin + menuPath(restaurant.slug, menu.slug) : '', isPublished: !!(menu?.isPublished && menu.isActive && menu.isVisible), origin };
 }

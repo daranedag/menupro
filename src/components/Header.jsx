@@ -10,7 +10,7 @@ import { adminHome, adminLinks } from '@/lib/admin-navigation';
 
 const dashboardLinks = [
   { href: '/app/dashboard', label: 'Inicio', icon: LayoutDashboard },
-  { href: '/app/dashboard/menus', label: 'Mis cartas', icon: BookText },
+  { href: '/app/dashboard/menus', label: 'Mis catálogos', icon: BookText },
   { href: '/app/dashboard/images', label: 'Imágenes', icon: Images },
   { href: '/app/dashboard/settings', label: 'Apariencia', icon: Settings },
   { href: '/app/dashboard/business', label: 'Mi negocio', icon: Building2 },
@@ -40,7 +40,7 @@ export default function Header({ isPublic = true }) {
     </nav>
     {!isAdmin && <div className={`dashboard-switches ${open ? 'is-open' : ''}`}>
       {user?.businesses?.length > 1 && <label className="dashboard-switch">Negocio activo<select aria-label="Negocio activo" value={user.businessId || ''} onChange={async event => { await selectBusiness(event.target.value); window.location.assign('/app/dashboard'); }}>{user.businesses.map(business => <option key={business.id} value={business.id}>{business.name}</option>)}</select></label>}
-      {user?.restaurants?.length > 1 && <label className="dashboard-switch">Restaurante activo<select aria-label="Restaurante activo" value={user.activeRestaurantId || ''} onChange={event => selectRestaurant(event.target.value)}>{user.restaurants.map(restaurant => <option key={restaurant.id} value={restaurant.id}>{restaurant.name}</option>)}</select></label>}
+      {user?.restaurants?.length > 1 && <label className="dashboard-switch">Establecimiento activo<select aria-label="Establecimiento activo" value={user.activeRestaurantId || ''} onChange={async event => {await selectRestaurant(event.target.value);window.location.assign("/app/dashboard/menus");}}>{user.restaurants.map(restaurant => <option key={restaurant.id} value={restaurant.id}>{restaurant.name}</option>)}</select></label>}
     </div>}
     <div className={`dashboard-account ${open ? 'is-open' : ''}`}><p>{user?.name || 'Mi cuenta'}</p><span>{user?.email}</span><button type="button" onClick={handleLogout} className="dashboard-signout"><LogOut size={16} aria-hidden="true" />Cerrar sesión</button></div>
   </header>;

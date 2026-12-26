@@ -8,6 +8,6 @@ export default function Preview() {
   const { menus, isLoading } = useMenu();
   const menu = menus.find(menu => menu.id === menuId);
   if (isLoading) return <p className="p-6">Cargando carta…</p>;
-  if (!menu) return <p className="p-6">Carta no encontrada.</p>;
+  if (!menu) return <p className="p-6">Catálogo no encontrado.</p>;
   return <MenuPreview menu={menu} />;
 }

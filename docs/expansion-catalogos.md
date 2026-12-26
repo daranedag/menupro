@@ -115,6 +115,8 @@ Seguimiento: [etapa-2-bff-catalogos.md](etapa-2-bff-catalogos.md). Contratos y a
 - [ ] 3.5 Previsualización, QR individual y general, PDF y tour de onboarding; textos, traducciones, accesibilidad, cargas y errores.
 **Salida:** un propietario crea, edita, duplica y publica los tres tipos de contenido (y catálogos mixtos) con o sin imágenes sin perder funciones anteriores.
 
+**Avance etapa 3 (preview, 2026-12-26):** panel de catálogos, tipos de ítem y precio, contacto por nivel, plantillas de secciones, duplicación, biblioteca externa y carga directa, galería (máximo 5), QR y PDF implementados. El QR general corresponde al establecimiento activo y usa el directorio público del BFF. La presentación pública genérica es inicial; el diseño específico de la etapa 4 se mantiene pendiente. La demo guarda el rubro tras activar el acceso por RLS; las solicitudes en revisión y la carta inicial de ejemplo conservan el flujo anterior. Falta validar el flujo completo en navegador, con cuentas reales de proveedores, y revisar traducciones y manual.
+
 ### 4 — Experiencia pública
 
 - [ ] 4.1 Renderizado común adaptable: carta gastronómica existente, productos en lista/cuadrícula, servicios y catálogos mixtos.

@@ -8,7 +8,8 @@ import { useTheme } from '../../contexts/ThemeContext';
 import { Button, Input, Card } from '../../components/ui';
 import DashboardLayout from '../../layouts/DashboardLayout';
 
-function SectionForm() {
+function SectionForm() { const {menuId,sectionId}=useParams(); const {menus,isLoading}=useMenu(); const menu=menus.find(m=>m.id===menuId); if(!menu || (sectionId&&!menu.sections?.some(s=>s.id===sectionId))) return <DashboardLayout><Card>{isLoading?"Cargando sección…":"Sección no encontrada."}</Card></DashboardLayout>; return <SectionEditor key={sectionId||menuId}/>; }
+function SectionEditor() {
   const { menuId, sectionId } = useParams();
   const navigate = useNavigate();
   const { menus, createSection, updateSection } = useMenu();
