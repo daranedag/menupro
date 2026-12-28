@@ -16,7 +16,8 @@ export const restaurantSchema = z.object({ name: shortText.min(1), slug: z.strin
     colors: z.object({ primary: z.string().regex(/^#[a-fA-F0-9]{6}$/), secondary: z.string().regex(/^#[a-fA-F0-9]{6}$/), accent: z.string().regex(/^#[a-fA-F0-9]{6}$/) }),
     font: z.object({ name: shortText, fontFamily: shortText }) }).optional(),
 });
-export const menuSchema = z.object({ restaurant_id: z.string().uuid(), name: shortText.min(1), description: z.string().max(2000).default(''),
+export const menuSchema = z.object({ restaurant_id: z.string({ required_error: 'Selecciona un establecimiento para crear el catálogo.' }).uuid(),
+  name: shortText.min(1), description: z.string().max(2000).default(''),
   ...catalogFields,
   icon: z.string().max(20).default('🍽️'), showCallToAction: z.boolean().default(true), ctaTitle: shortText.optional(),
   ctaDescription: z.string().max(2000).optional(), phoneNumber: shortText.optional(), deliveryUrl: url.optional(),

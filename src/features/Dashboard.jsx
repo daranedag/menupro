@@ -153,7 +153,7 @@ function DashboardHome() {
         </div>
 
         {['owner', 'manager'].includes(user?.businessRole) && (
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+          <div id="establecimientos" className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
             <Card title="Negocios" subtitle="Gestiona tus ubicaciones">
               <div className="space-y-4">
                 <div className="flex items-center justify-between flex-wrap gap-2">
