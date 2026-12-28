@@ -1,5 +1,6 @@
 'use client';
 import { useState } from 'react';
+import Link from 'next/link';
 import { useNavigate } from '@/lib/navigation';
 import { useParams } from 'next/navigation';
 import { useMenu } from '@/contexts/MenuContext';
@@ -15,6 +16,17 @@ export default function MenuForm() {
   const { user } = useAuth();
   const existing = menus.find(m=>m.id===menuId);
   const establishment = user?.restaurants?.find(r=>r.id===user.activeRestaurantId);
+  if (!menuId && !user?.activeRestaurantId) {
+    const canCreateEstablishment = ['owner', 'manager'].includes(user?.businessRole);
+    return <DashboardLayout><div className="mx-auto max-w-3xl">
+      <Card title="Primero necesitas un establecimiento">
+        {canCreateEstablishment ? <>
+          <p className="mb-4 text-muted">Crea un establecimiento para guardar tu primer catálogo.</p>
+          <Link href="/app/dashboard#establecimientos" className="text-brand font-semibold underline">Ir a crear un establecimiento</Link>
+        </> : <p className="text-muted">Pídele a la persona que administra el negocio que cree un establecimiento.</p>}
+      </Card>
+    </div></DashboardLayout>;
+  }
   return <DashboardLayout><div className="mx-auto max-w-3xl">
     {menuId && !existing ? (isLoading ? <Spinner label="Cargando catálogo…" /> : <Card>Catálogo no encontrado.</Card>) :
       <Editor key={menuId || user?.activeRestaurantId} existing={existing} initialType={establishment?.business_type} />}
