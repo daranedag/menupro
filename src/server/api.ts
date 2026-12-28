@@ -76,7 +76,7 @@ async function session(client: Client, user: { id: string; email?: string; profi
   return { id: user.id, email: user.email, name: profile.data?.name ?? defaultName,
     role: context.is_admin ? 'platform_admin' : 'restaurant_owner', isAdmin: context.is_admin,
     businesses: context.businesses, businessId: context.business_id, businessRole: context.business_role,
-    subscription: context.subscription, invitations: context.invitations,
+    subscription: context.subscription, invitations: context.invitations, demoBusinessType:context.demo_business_type,
     restaurants: restaurants ?? [], activeRestaurantId: activeRestaurant?.id, activeRestaurantName: activeRestaurant?.name,
     activeRestaurantSlug: activeRestaurant?.slug, subscriptionTier: context.subscription?.plan_name,
     maxRestaurants: context.subscription?.max_restaurants, canEdit: context.subscription?.has_access && !activeRestaurant?.archived_at && activeRestaurant?.entitled !== false };

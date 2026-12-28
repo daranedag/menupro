@@ -8,10 +8,12 @@ import { deliverInvitation } from './email';
 import { uploadFiscalPdf, sendFiscalPdf, downloadFiscalPdf } from './fiscal';
 import { commercialSettings } from './commercial';
 import { adminOperations, checkOperations } from './operations';
+import { enforceRequestLimit } from './security';
 
 export type BusinessClient = Awaited<ReturnType<typeof createUserDatabase>>;
 type Restaurant = { id: string; business_id: string; name: string; slug: string; archived_at: string | null; [key: string]: unknown };
 export type BusinessContext = {
+  demo_business_type?: string | null;
   business_id: string; business_role: 'owner' | 'manager' | 'editor'; is_admin: boolean;
   businesses: Array<{ id: string; name: string; role: string }>; restaurants: Restaurant[];
   invitations: Array<{ id: string; business_name: string; role: string }>;
@@ -19,6 +21,7 @@ export type BusinessContext = {
     plan_id: string; trial_started_at: string | null; trial_ends_at: string | null; welcome_eligible: boolean; [key: string]: unknown };
 };
 const uuid = z.string().uuid();
+const rubro = z.enum(['gastronomy','products','services','mixed','other']);
 const text = z.string().trim().min(1).max(255);
 
 export async function readJson(request: Request) {
@@ -38,6 +41,8 @@ export async function businessSession(client: BusinessClient, includeCatalogFiel
     const metadata=new Map<string,Record<string,unknown>>((rows.data??[]).map((row:{id:string;[key:string]:unknown})=>[row.id,row] as const));
     context.restaurants=context.restaurants.map(row=>({...row,...metadata.get(row.id)}));
   }
+  if(includeCatalogFields && !context.is_admin && context.business_id && context.subscription?.effective_status==='unstarted')
+    context.demo_business_type=await rpc(client,'menupro_demo_type',{p_business_id:context.business_id});
   return context;
 }
 
@@ -98,8 +103,8 @@ export async function handleBusinessApi(request: Request, path: string[], client
   }
   if (route === 'business/trial' && method === 'POST') {
     const input = z.object({ restaurantId: uuid, name: text, phone: text, address: z.string().trim().max(255), city: z.string().trim().max(255),
-      unit: z.string().trim().max(255).default(''), noPhysicalLocation: z.boolean().default(false), acceptTerms: z.literal(true) }).strict().parse(await readJson(request));
-    return respond(await rpc(client, 'menupro_start_trial', { p_business_id: context.business_id, p_restaurant_id: input.restaurantId,
+      unit: z.string().trim().max(255).default(''), noPhysicalLocation: z.boolean().default(false), businessType:rubro.optional(), acceptTerms: z.literal(true) }).strict().parse(await readJson(request));
+    return respond(await rpc(client, input.businessType?'menupro_start_catalog_trial':'menupro_start_trial', { ...(input.businessType?{p_rubro:input.businessType}:{}),p_business_id: context.business_id, p_restaurant_id: input.restaurantId,
       p_name: input.name, p_phone: input.phone, p_address: input.noPhysicalLocation ? '' : input.address, p_city: input.city, p_unit: input.noPhysicalLocation ? '' : input.unit,
       p_no_physical_location: input.noPhysicalLocation, p_accept_terms: true }));
   }
@@ -146,6 +151,18 @@ export async function handleBusinessApi(request: Request, path: string[], client
       return respond(await adminOperations(client, offset));
     }
     if (route === 'admin/operations/check' && method === 'POST') return respond(await checkOperations());
+    if (route === 'admin/catalog-directory' && method === 'GET') {
+      const params = new URL(request.url).searchParams;
+      const result = await rpc(client, 'menupro_admin_catalog_directory', {
+        p_search: z.string().trim().max(255).parse(params.get('search') ?? ''),
+        p_rubro: z.enum(['all','unknown','gastronomy','products','services','mixed','other']).parse(params.get('rubro') ?? 'all'),
+        p_catalog: z.enum(['all','gastronomy','products','services','mixed']).parse(params.get('catalog') ?? 'all'),
+        p_access: z.enum(['all','active','inactive']).parse(params.get('access') ?? 'all'),
+        p_provider: z.enum(['all','none','imagekit','cloudinary','public','error']).parse(params.get('provider') ?? 'all'),
+        p_offset: z.coerce.number().int().min(0).max(1000000).parse(params.get('offset') ?? 0),
+      });
+      return respond({rows:result.rows.slice(0,50),hasMore:result.rows.length>50,metrics:result.metrics});
+    }
     if (route === 'admin/records' && method === 'GET') {
       const params = new URL(request.url).searchParams;
       const kind = z.enum(['businesses', 'logs', 'transfers', 'claims']).parse(params.get('kind'));
@@ -156,7 +173,7 @@ export async function handleBusinessApi(request: Request, path: string[], client
       const actor = z.string().trim().max(255).parse(params.get('actor') ?? '');
       const event = z.string().trim().max(100).parse(params.get('event') ?? '');
       const status = z.enum(['all', 'review', 'granted', 'denied']).parse(params.get('status') ?? 'all');
-      const rows = await rpc(client, 'menupro_admin_records', { p_kind: kind, p_offset: offset,
+      const rows = kind==='claims' ? await rpc(client,'menupro_admin_catalog_claims',{p_status:status,p_rubro:z.enum(['all','gastronomy','products','services','mixed','other']).parse(params.get('rubro')??'all'),p_offset:offset}) : await rpc(client, 'menupro_admin_records', { p_kind: kind, p_offset: offset,
         p_from: from, p_to: to, p_actor: actor, p_event: event, p_status: status });
       if (kind === 'businesses' && rows.length) {
         const subscriptions = await client.database.from('menupro_subscriptions')
@@ -178,7 +195,7 @@ export async function handleBusinessApi(request: Request, path: string[], client
           .eq('business_id', id).eq('provider_id', details.subscription.provider_subscription_id).maybeSingle();
         check(checkout.error); details.subscriptionCheckout = checkout.data;
       }
-      return respond(details);
+      return respond({...details,...await rpc(client,'menupro_admin_catalog_details',{p_business_id:id})});
     }
     if (route === 'admin/business-choices' && method === 'GET') {
       return respond(await rpc(client, 'menupro_admin_business_choices', {}));
@@ -224,12 +241,13 @@ export async function handleBusinessApi(request: Request, path: string[], client
       return respond(await rpc(client, 'menupro_admin_courtesy', { p_business_id: input.businessId, p_plan_id: input.planId, p_days: input.days, p_reason: input.reason }));
     }
     if (route === 'admin/prepare' && method === 'POST') {
-      const input = z.object({ name: text, email: z.string().trim().email().max(254) }).strict().parse(await readJson(request));
-      const prepared = await rpc(client, 'menupro_admin_prepare', { p_name: input.name, p_email: input.email });
+      const input = z.object({ name: text, email: z.string().trim().email().max(254), businessType:rubro.default('gastronomy') }).strict().parse(await readJson(request));
+      await enforceRequestLimit(request,'admin_prepare_demo',20,user.id);
+      const prepared = await rpc(client, 'menupro_admin_prepare_catalog', { p_name: input.name, p_email: input.email,p_rubro:input.businessType });
       const url = new URL('/app/dashboard/business', process.env.APP_URL || request.url);
       url.searchParams.set('invitation', prepared.invitationId);
       const delivery = await deliverInvitation({ id: prepared.invitationId, to: input.email, url: url.href,
-        businessName: input.name, kind: 'demo' });
+        businessName: input.name, kind: 'demo', businessType:input.businessType });
       return respond({ ...prepared, url: url.href, ...delivery }, 201);
     }
     if (route === 'admin/prepaid' && method === 'POST') {

@@ -3,7 +3,7 @@ import { sendResendEmail } from './resend-email.mjs';
 
 /**
  * Configuration is supplied by the server; no credentials are read in shared code.
- * @param {{ id: string, to: string, url: string, businessName: string, kind: 'team' | 'demo' }} invitation
+ * @param {{ id: string, to: string, url: string, businessName: string, kind: 'team' | 'demo', businessType?: string }} invitation
  * @param {{ enabled: boolean, apiKey?: string, from?: string }} config
  * @param {typeof fetch} fetchEmail
  */
@@ -14,7 +14,9 @@ export async function sendInvitationEmail(invitation, config, fetchEmail = fetch
     ? `Preparamos ${invitation.businessName} para que puedas probar MenuPro durante 15 días, sin tarjeta.`
     : `Te invitaron a formar parte del equipo de ${invitation.businessName} en MenuPro.`;
   const instruction = 'Ingresa o regístrate con el correo que recibió esta invitación y verifica tu dirección para aceptarla.';
-  const trialNote = demo ? 'La demo comienza cuando la actives, después de aceptar la invitación.' : '';
+  const offers = {gastronomy:'cartas digitales',products:'catálogos de productos',services:'catálogos de servicios',mixed:'catálogos mixtos',other:'catálogos digitales'};
+  const offer = offers[invitation.businessType];
+  const trialNote = demo ? 'La demo comienza cuando la actives, después de aceptar la invitación.' + (offer ? ' Podrás crear '+offer+' y compartirlos por QR.' : '') : '';
   try {
     const url = new URL(invitation.url);
     if (!['https:', 'http:'].includes(url.protocol)) return { emailSent: false, emailStatus: 'failed' };
