@@ -27,6 +27,9 @@ test('Neon: real login, browser session, trial, public menu and tenant isolation
     expect(login.status(), (await login.json()).error).toBe(200);
     const session=(await login.json()).data.user; expect(session.email).toBe(email);
     expect(session.role).toBe('restaurant_owner'); expect(session.businessId).toBeTruthy();
+    const menuWithoutEstablishment = await api.post('/api/menus', { data: { name: 'Carta gastronómica', catalogType: 'gastronomy' } });
+    expect(menuWithoutEstablishment.status()).toBe(400);
+    expect((await menuWithoutEstablishment.json()).error).toBe('Selecciona un establecimiento para crear el catálogo.');
     const restaurantResponse=await api.post('/api/restaurants',{data:{name:'Neon '+suffix,slug:'neon-'+suffix}});
     expect(restaurantResponse.status()).toBe(201);
     const restaurant=(await restaurantResponse.json()).data;
