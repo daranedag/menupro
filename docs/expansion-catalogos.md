@@ -108,23 +108,27 @@ Seguimiento: [etapa-2-bff-catalogos.md](etapa-2-bff-catalogos.md). Contratos y a
 
 ### 3 — Panel del negocio (UX/UI)
 
-- [ ] 3.1 Onboarding por rubro, establecimientos sin dirección física, tablero y terminología adaptativa («Mi negocio», cartas o catálogos).
-- [ ] 3.2 Selector de establecimientos, creación y edición de catálogos mixtos; plantillas por rubro y duplicación.
-- [ ] 3.3 Editor de secciones e ítems por tipo; contacto heredado/personalizado, precios, disponibilidad y estados.
-- [ ] 3.4 Biblioteca y conexión/cambio de proveedor por negocio, carga directa, progreso y errores, selección y orden de hasta cinco imágenes, portada, diagnóstico y enlaces para gestionar cuenta/capacidad externa; habilitar durante demo activa.
-- [ ] 3.5 Previsualización, QR individual y general, PDF y tour de onboarding; textos, traducciones, accesibilidad, cargas y errores.
+- [x] 3.1 Onboarding por rubro, establecimientos sin dirección física, tablero y terminología adaptativa («Mi negocio», cartas o catálogos).
+- [x] 3.2 Selector de establecimientos, creación y edición de catálogos mixtos; plantillas por rubro y duplicación.
+- [x] 3.3 Editor de secciones e ítems por tipo; contacto heredado/personalizado, precios, disponibilidad y estados.
+- [x] 3.4 Biblioteca y conexión/cambio de proveedor por negocio, carga directa, progreso y errores, selección y orden de hasta cinco imágenes, portada, diagnóstico y enlaces para gestionar cuenta/capacidad externa; habilitar durante demo activa.
+- [x] 3.5 Previsualización, QR individual y general, PDF y tour de onboarding; textos, traducciones, accesibilidad, cargas y errores.
 **Salida:** un propietario crea, edita, duplica y publica los tres tipos de contenido (y catálogos mixtos) con o sin imágenes sin perder funciones anteriores.
 
 **Avance etapa 3 (preview, 2026-12-26):** panel de catálogos, tipos de ítem y precio, contacto por nivel, plantillas de secciones, duplicación, biblioteca externa y carga directa, galería (máximo 5), QR y PDF implementados. El QR general corresponde al establecimiento activo y usa el directorio público del BFF. La presentación pública genérica es inicial; el diseño específico de la etapa 4 se mantiene pendiente. La demo guarda el rubro tras activar el acceso por RLS; las solicitudes en revisión y la carta inicial de ejemplo conservan el flujo anterior. Falta validar el flujo completo en navegador, con cuentas reales de proveedores, y revisar traducciones y manual.
 
+**Validación etapa 3:** aceptada por el propietario el 27-12-2026. La prueba real con ImageKit se pospone expresamente; no se considera ejecutada. Se mantienen los pendientes técnicos de demo en revisión y manual/traducciones documentados arriba.
+
 ### 4 — Experiencia pública
 
-- [ ] 4.1 Renderizado común adaptable: carta gastronómica existente, productos en lista/cuadrícula, servicios y catálogos mixtos.
-- [ ] 4.2 Imágenes responsivas y galería, portada, fallback sin foto, optimización directa mediante proveedor.
-- [ ] 4.3 Búsqueda/filtros pertinentes; precios, estados y CTAs de WhatsApp/enlaces externos con herencia.
-- [ ] 4.4 Selector público general, QR y enlaces estables, metadatos compartibles y PDF según rubro.
+- [x] 4.1 Renderizado común adaptable: carta gastronómica existente, productos en lista/cuadrícula, servicios y catálogos mixtos.
+- [x] 4.2 Imágenes responsivas y galería, portada, fallback sin foto, optimización directa mediante proveedor.
+- [x] 4.3 Búsqueda/filtros pertinentes; precios, estados y CTAs de WhatsApp/enlaces externos con herencia.
+- [x] 4.4 Selector público general, QR y enlaces estables, metadatos compartibles y PDF según rubro.
 - [ ] 4.5 Verificar accesibilidad, navegación móvil, rendimiento y comportamiento ante proveedor caído, contenido oculto y suscripción suspendida.
 **Salida:** escaneo anónimo de QR existente o nuevo muestra solo oferta publicada y habilitada, sin depender de credenciales privadas ni requerir cuenta.
+
+**Avance etapa 4:** experiencia pública común para cartas, productos (cuadrícula/lista), servicios y mixtos; filtros y búsqueda, imágenes responsivas con fallback y galería, contactos efectivos, directorio QR y metadatos compartibles; PDF adaptado por rubro conserva autorización. Sin migraciones ni cambios en rutas QR. 67 pruebas automatizadas superadas; comprobación local de navegador móvil y escritorio con datos simulados (búsqueda, filtros, galería, imágenes fallidas, precios y ocultos). Pruebas reales de ImageKit pendientes; validar flujo anónimo, accesibilidad, rendimiento y vigencia de la suscripción en preview antes de cerrar la etapa.
 
 ### 5 — Administración de la plataforma
 
