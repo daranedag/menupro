@@ -5,10 +5,11 @@ import { ArrowLeft, Search, LayoutGrid, List, MapPin, UtensilsCrossed, ShoppingB
 import MenuSection from './menu/MenuSection';
 import CatalogContact from './menu/CatalogContact';
 import { catalogTheme, catalogVocabulary, contactLinks, filterCatalog } from '@/lib/public-catalog.mjs';
+import { demoContactLinks } from '@/lib/marketing-demos.mjs';
 
 const typeIcons={gastronomy:UtensilsCrossed,products:ShoppingBag,services:CalendarClock,mixed:Layers3};
 const plurals={dish:'Platos',product:'Productos',service:'Servicios'};
-export default function PublicMenuView({restaurant,menu,preview=false}){
+export default function PublicMenuView({restaurant,menu,preview=false,demo=false}){
   const [query,setQuery]=useState(''),[type,setType]=useState('all'),[availableOnly,setAvailableOnly]=useState(false),[vegetarianOnly,setVegetarianOnly]=useState(false);
   const catalogType=menu.catalogType??'gastronomy';
   const [layout,setLayout]=useState(catalogType==='products'?'grid':'list');
@@ -52,8 +53,8 @@ export default function PublicMenuView({restaurant,menu,preview=false}){
         {filtersActive&&<div className="catalog-results"><p role="status">{count} de {total} {vocab.plural}</p><button type="button" onClick={clear}>Limpiar filtros</button></div>}
       </div>}
       {sections.length>1&&<nav className="public-menu-sections catalog-section-nav" aria-label="Secciones del catálogo">{sections.map(s=><a key={s.id} href={'#'+s.id}>{s.name}</a>)}</nav>}
-      {sections.length?sections.map((section,index)=><MenuSection key={section.id} section={section} grid={layout==='grid'&&catalogType==='products'} mixed={catalogType==='mixed'} first={index===0} legacy={legacy}/>):<section className="catalog-empty"><Search size={30} strokeWidth={1.5} aria-hidden="true"/><h2>{filtersActive?'No encontramos resultados':'Todavía no hay contenido publicado'}</h2><p>{filtersActive?'Prueba otra búsqueda o quita los filtros.':'Vuelve más tarde para consultar la oferta.'}</p>{filtersActive&&<button type="button" onClick={clear}>Limpiar filtros</button>}</section>}
-      {contactLinks(effectiveContact,{legacy}).length>0&&<section className="public-menu-cta catalog-footer-cta"><h2>{legacy?(menu.ctaTitle||'¿Te gustó nuestra carta?'):'Contacta con '+restaurant.name}</h2>{legacy&&menu.ctaDescription&&<p>{menu.ctaDescription}</p>}<CatalogContact contact={effectiveContact} legacy={legacy} footer/></section>}
+      {sections.length?sections.map((section,index)=><MenuSection key={section.id} section={section} grid={layout==='grid'&&catalogType==='products'} mixed={catalogType==='mixed'} first={index===0} legacy={legacy} demo={demo}/>):<section className="catalog-empty"><Search size={30} strokeWidth={1.5} aria-hidden="true"/><h2>{filtersActive?'No encontramos resultados':'Todavía no hay contenido publicado'}</h2><p>{filtersActive?'Prueba otra búsqueda o quita los filtros.':'Vuelve más tarde para consultar la oferta.'}</p>{filtersActive&&<button type="button" onClick={clear}>Limpiar filtros</button>}</section>}
+      {(demo?demoContactLinks(effectiveContact):contactLinks(effectiveContact,{legacy})).length>0&&<section className="public-menu-cta catalog-footer-cta"><h2>{legacy?(menu.ctaTitle||'¿Te gustó nuestra carta?'):'Contacta con '+restaurant.name}</h2>{legacy&&menu.ctaDescription&&<p>{menu.ctaDescription}</p>}<CatalogContact contact={effectiveContact} legacy={legacy} footer demo={demo}/></section>}
     </main>
     <footer className="public-menu-footer">Catálogo digital creado con <Link href="/">MenuPro</Link></footer>
   </div>;

@@ -1,6 +1,7 @@
 import MarketingLayout from '@/components/MarketingLayout';
 import CommercialTerms from '@/components/business/CommercialTerms';
-export const metadata = { title: "Términos de uso" };
+import { marketingMetadata } from '@/lib/marketing.mjs';
+export const metadata = marketingMetadata('/terminos','Términos de uso','Condiciones de uso de MenuPro para crear y publicar catálogos digitales.');
 export default function Page() { return <MarketingLayout><div className="legacy-content">
   
   <section className="relative pt-24 pb-16 bg-[var(--color-bg-soft)]">
@@ -10,7 +11,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
           Términos de Uso
         </h1>
         <p className="text-xl text-muted">
-          Última actualización: 31 de octubre de 2026
+          Última actualización: 31 de diciembre de 2026
         </p>
       
     </div>
@@ -40,9 +41,10 @@ export default function Page() { return <MarketingLayout><div className="legacy-
               2. Descripción del servicio
             </h2>
             <p className="text-muted leading-relaxed mb-4">
-              MenuPro es una plataforma digital que permite a restaurantes crear, administrar y publicar cartas digitales 
+              MenuPro es una plataforma digital que permite a negocios crear, administrar y publicar cartas y catálogos de productos, servicios o contenido mixto
               accesibles mediante códigos QR u otros medios digitales.
             </p>
+            <p className="text-muted leading-relaxed mb-4">MenuPro muestra ofertas y facilita el contacto mediante WhatsApp o enlaces externos; no procesa pagos de clientes del negocio, no gestiona inventario por cantidades ni administra reservas propias. Los proveedores de imágenes vinculados por el negocio tienen sus propias condiciones y costos.</p>
             <p className="text-muted leading-relaxed">
               MenuPro se reserva el derecho de modificar, actualizar o descontinuar partes del servicio en cualquier momento.
             </p>
@@ -55,7 +57,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
             </h2>
             <p className="text-muted leading-relaxed mb-4">
               El usuario se compromete a utilizar MenuPro únicamente para fines legales y relacionados con la gestión 
-              de su negocio gastronómico.
+              de su negocio.
             </p>
             <p className="text-muted font-semibold mb-3">
               Queda prohibido:
@@ -74,7 +76,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
               4. Responsabilidad del contenido
             </h2>
             <p className="text-muted leading-relaxed mb-4">
-              El usuario es único responsable del contenido que cargue en su carta digital (precios, descripciones, 
+              El usuario es único responsable del contenido que cargue en su catálogo digital (precios, descripciones,
               imágenes, alérgenos, etc.).
             </p>
             <p className="text-muted font-semibold mb-3">
@@ -82,7 +84,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
             </p>
             <ul className="space-y-2 text-muted list-disc list-inside ml-4">
               <li>Errores en precios o información</li>
-              <li>Incumplimientos normativos del restaurante</li>
+              <li>Incumplimientos normativos del negocio</li>
               <li>Daños derivados del uso incorrecto del servicio</li>
             </ul>
           </div>

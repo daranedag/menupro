@@ -10,6 +10,7 @@ import { Input, Button } from '../components/ui';
 import ThemeToggle from '@/components/marketing/ThemeToggle';
 import Brand from '@/components/Brand';
 import { QrCode, Mail, LockKeyhole } from 'lucide-react';
+import { solutions, validBusinessType, rememberDemoIntent } from '@/lib/marketing.mjs';
 
 const googleErrors = {
   google_cancelled: 'Cancelaste el acceso con Google. Puedes intentarlo nuevamente o entrar con tu correo.',
@@ -19,6 +20,8 @@ const googleErrors = {
 
 function Auth() {
   const searchParams = useSearchParams();
+  const selectedType = validBusinessType(searchParams.get('rubro'));
+  const selectedSolution = solutions.find(s => s.type === selectedType);
   const [isLogin, setIsLogin] = useState(searchParams.get('register') !== 'true');
   const [confirmation, setConfirmation] = useState(null);
   const [otp, setOtp] = useState('');
@@ -37,6 +40,12 @@ function Auth() {
   
   const { login, register } = useAuth();
   const navigate = useNavigate();
+
+  useEffect(() => {
+    if (searchParams.get('register') === 'true') {
+      try { rememberDemoIntent(selectedType, window.localStorage); } catch { /* optional preference */ }
+    }
+  }, [searchParams, selectedType]);
 
   useEffect(() => {
     // A browser Back from Google may restore this page with its pending state.
@@ -99,8 +108,8 @@ function Auth() {
       </div>
       <div className="relative w-full max-w-6xl grid lg:grid-cols-[1.15fr_1fr] gap-8 items-stretch">
         <div className="auth-story flex flex-col gap-10">
-          <div><span className="inline-block rounded-full border border-white/30 px-3 py-1.5 text-xs text-white/90">Tu carta, siempre al día</span><h1 className="mt-8">Todo empieza<br />con un buen menú.</h1><p>Deja tus platos listos para compartir. Cambia precios, suma nuevas recetas y dale a tu carta la identidad de tu local.</p></div>
-          <div className="auth-story-note"><QrCode size={36} strokeWidth={1.4} aria-hidden="true" /><div><strong>Una carta que cambia contigo.</strong><p>Actualiza tu menú. Conserva tu QR.</p></div></div>
+          <div><span className="inline-block rounded-full border border-white/30 px-3 py-1.5 text-xs text-white/90">{selectedSolution?.label || 'Tu catálogo, siempre al día'}</span><h1 className="mt-8">{selectedSolution?.heading || 'Todo empieza con tu catálogo.'}</h1><p>{selectedSolution?.description || 'Deja tus platos, productos o servicios listos para compartir. Actualiza tu oferta y dale a tu catálogo la identidad de tu negocio.'}</p></div>
+          <div className="auth-story-note"><QrCode size={36} strokeWidth={1.4} aria-hidden="true" /><div><strong>Un catálogo que cambia contigo.</strong><p>Actualiza tu oferta. Conserva tu QR.</p></div></div>
         </div>
 
         <div className="auth-form-card bg-surface overflow-hidden border border-line relative">
@@ -110,7 +119,7 @@ function Auth() {
                 {isLogin ? 'Bienvenido de nuevo' : 'Crea tu acceso'}
               </h2>
               <p className="text-muted mt-2">
-                {isLogin ? 'Continúa con Google o ingresa con tu correo' : 'Crea tu cuenta con Google o con tu correo'}
+                {isLogin ? 'Continúa con Google o ingresa con tu correo' : selectedSolution ? 'Crea tu cuenta para probar '+selectedSolution.label.toLowerCase()+' durante 15 días.' : 'Crea tu cuenta con Google o con tu correo'}
               </p>
             </div>
 

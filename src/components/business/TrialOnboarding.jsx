@@ -1,9 +1,10 @@
 'use client';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/contexts/AuthContext';
 import { api } from '@/api/client';
 import { Button, Input } from '@/components/ui';
+import { readDemoIntent, rememberDemoIntent } from '@/lib/marketing.mjs';
 
 export default function TrialOnboarding() {
   const { user, createRestaurant, reloadSession } = useAuth();
@@ -13,12 +14,17 @@ export default function TrialOnboarding() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const review = user?.subscription?.effective_status === 'review';
+  useEffect(() => {
+    if (user?.demoBusinessType || restaurant?.business_type) return;
+    try { const intent = readDemoIntent(window.localStorage); if (intent) setForm(previous => ({...previous,businessType:intent})); } catch { /* optional preference */ }
+  }, [user?.demoBusinessType, restaurant?.business_type]);
   const change = event => setForm(previous => ({ ...previous, [event.target.name]: event.target.type === 'checkbox' ? event.target.checked : event.target.value }));
   async function start(event) {
     event.preventDefault(); setBusy(true); setError('');
     try {
       const current = restaurant || await createRestaurant({ name: form.name, phone: form.phone, address: form.address, city: form.city, unit: form.unit, no_physical_location: form.noPhysicalLocation });
       await api.post('/api/business/trial', { ...form, restaurantId: current.id });
+      try { rememberDemoIntent(null, window.localStorage); } catch { /* optional preference */ }
       await reloadSession(); window.location.reload();
     } catch (failure) { setError(failure.message); } finally { setBusy(false); }
   }

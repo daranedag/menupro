@@ -181,10 +181,12 @@ El build debe ejecutarse con configuración de validación, no con secretos prod
 
 ### 7 — Landing, marketing y SEO
 
-- [ ] 7.1 Propuesta transversal de catálogos digitales por QR; mantener identidad MenuPro y landing gastronómica/SEO local existentes.
-- [ ] 7.2 Demos navegables de gastronomía, productos y servicios; landing por solución, precios y contacto.
-- [ ] 7.3 Metadatos, sitemap, canonical, datos estructurados y SEO local progresivo; revisar textos, privacidad, términos y material promocional.
+- [x] 7.1 Propuesta transversal de catálogos digitales por QR; mantener identidad MenuPro y landing gastronómica/SEO local existentes.
+- [x] 7.2 Demos navegables de gastronomía, productos y servicios (también mixto); landing por solución, precios y contacto.
+- [x] 7.3 Metadatos, sitemap, canonical, datos estructurados y SEO local progresivo; revisar textos, privacidad, términos y material promocional.
 **Salida:** visitante identifica su solución y puede iniciar una demo adecuada al rubro sin perder las rutas de SEO gastronómico.
+
+**Avance etapa 7 (local, 31-12-2026):** landing transversal, páginas por solución, cuatro demos estáticas con el renderizador público y acciones de contacto simuladas, registro con preferencia de rubro, precios y textos adaptados, rutas gastronómicas preservadas, SEO local ampliado y metadatos/OG/sitemap/JSON-LD. TypeScript, 76 pruebas unitarias, build y navegador local correctos; revisión visual de escritorio, móvil y modo oscuro. Sin migración ni despliegue. Checklist de aceptación V7.1–V7.7 y material promocional en [etapa-7-marketing-seo.md](etapa-7-marketing-seo.md). Pendiente validación funcional en Preview y revisión editorial/jurídica definitiva.
 
 ### 8 — Validación integral y entrega
 
@@ -209,7 +211,8 @@ El build debe ejecutarse con configuración de validación, no con secretos prod
 | 4 | Validar accesibilidad, rendimiento, móvil/escritorio, proveedor no disponible, estados ocultos/no publicados, suscripción suspendida y PDF con datos reales de Preview. | Sin cierre documentado |
 | 5 | Suite específica de admin en Neon aislado y aceptación funcional V5.0–V5.8. Migración registrada como aplicada y despliegue Preview READY. | Implementada y desplegada; aceptación pendiente |
 | 6 | Aplicar/verificar la nueva migración en Neon aislado, suites DB/Auth y comercial; verificar pagos, documentos y avisos con proveedores en ambientes de prueba (sin cobros ni emails reales); validar los cupos y reducción en navegador. | Implementada en local; validación externa pendiente |
-| 7-8 | Landing/SEO y validación integral/entrega. | Etapas futuras, no incidencias arrastradas |
+| 7 | Validación funcional en Preview (V7.1–V7.7), revisión editorial/jurídica y comprobación SEO en producción después de autorización de etapa 8. | Implementada en local; aceptación pendiente |
+| 8 | Validación integral/entrega. | Etapa futura |
 
 El 31-12-2026 se consultó Neon/Vercel: 32 migraciones registradas en la rama aislada y etapa 5 READY. No se ejecutaron nuevas migraciones remotas ni se desplegó la etapa 6. Los registros de aplicación no equivalen a aceptación de las pruebas funcionales.
 

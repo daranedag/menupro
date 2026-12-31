@@ -7,7 +7,7 @@ import { catalogPrice, itemLabels } from '@/lib/catalog-ui.mjs';
 import { getDishStatus } from '@/lib/menu.mjs';
 import { availabilityLabel,itemImages,itemDetails } from '@/lib/public-catalog.mjs';
 
-export default function MenuItem({item,grid=false,mixed=false,eager=false,legacy=false}){
+export default function MenuItem({item,grid=false,mixed=false,eager=false,legacy=false,demo=false}){
   const unavailable=getDishStatus(item)==='unavailable';
   const hasDiscount=item.price!=null&&['fixed','from'].includes(item.priceMode??'fixed')&&Number(item.discount)>0;
   const amount=hasDiscount?item.price*(1-Number(item.discount)/100):item.price;
@@ -23,7 +23,7 @@ export default function MenuItem({item,grid=false,mixed=false,eager=false,legacy
       {item.description&&<p className="menu-item-description">{item.description}</p>}
       {item.longDescription&&<details className="catalog-more"><summary>Ver detalles</summary><p>{item.longDescription}</p></details>}
       {details.length>0&&<ul className="catalog-item-details">{details.map((detail,i)=><li key={i}>{detail}</li>)}</ul>}
-      {!unavailable&&(!legacy||item.contact?.mode==='custom')&&<CatalogContact contact={item.effectiveContact} name={item.name}/>}
+      {!unavailable&&(!legacy||item.contact?.mode==='custom')&&<CatalogContact contact={item.effectiveContact} name={item.name} demo={demo}/>}
     </div>
   </article>;
 }
