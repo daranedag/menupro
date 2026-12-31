@@ -17,7 +17,7 @@ export type BusinessContext = {
   business_id: string; business_role: 'owner' | 'manager' | 'editor'; is_admin: boolean;
   businesses: Array<{ id: string; name: string; role: string }>; restaurants: Restaurant[];
   invitations: Array<{ id: string; business_name: string; role: string }>;
-  subscription: { has_access: boolean; effective_status: string; max_restaurants: number; plan_name: string;
+  subscription: { has_access: boolean; effective_status: string; max_restaurants: number; max_establishments?: number; active_establishments?: number; access_phase?: 'trial'|'paid'|'grace'|'courtesy'|'none'; plan_name: string;
     plan_id: string; trial_started_at: string | null; trial_ends_at: string | null; welcome_eligible: boolean; [key: string]: unknown };
 };
 const uuid = z.string().uuid();
@@ -97,9 +97,9 @@ export async function handleBusinessApi(request: Request, path: string[], client
     const { name } = z.object({ name: text }).strict().parse(await readJson(request));
     return respond(await rpc(client, 'menupro_rename_business', { p_business_id: context.business_id, p_name: name }));
   }
-  if (route === 'business/restaurant/archive' && method === 'POST') {
-    const input = z.object({ restaurantId: uuid, archive: z.boolean() }).strict().parse(await readJson(request));
-    return respond(await rpc(client, 'menupro_archive_restaurant', { p_restaurant_id: input.restaurantId, p_archive: input.archive }));
+  if (['business/restaurant/archive','business/establishment/archive'].includes(route) && method === 'POST') {
+    const input = z.union([z.object({ establishmentId: uuid, archive: z.boolean() }).strict(), z.object({ restaurantId: uuid, archive: z.boolean() }).strict()]).parse(await readJson(request));
+    return respond(await rpc(client, 'menupro_archive_restaurant', { p_restaurant_id: 'establishmentId' in input ? input.establishmentId : input.restaurantId, p_archive: input.archive }));
   }
   if (route === 'business/trial' && method === 'POST') {
     const input = z.object({ restaurantId: uuid, name: text, phone: text, address: z.string().trim().max(255), city: z.string().trim().max(255),

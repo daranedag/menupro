@@ -53,9 +53,9 @@ export default function BusinessSettings() {
     <section className="rounded-xl border bg-surface p-5"><h3 className="text-lg font-semibold">Establecimientos del negocio</h3>
       <ul className="mt-3 divide-y">{(user?.restaurants ?? []).map(restaurant => <li key={restaurant.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
         <div><p className="font-medium">{restaurant.name}</p><p className="text-sm text-muted">{restaurant.archived_at ? 'Archivado' : restaurant.entitled === false ? 'Fuera del acceso vigente' : 'Activo'}</p></div>
-        {['owner', 'manager'].includes(user?.businessRole) && user?.subscription?.has_access && <button className="text-sm text-brand underline" disabled={busy} onClick={() => {
-          if (restaurant.archived_at || window.confirm('¿Archivar este restaurante? Su carta dejará de estar publicada y conservarás su contenido.')) run(() => api.post('/api/business/restaurant/archive', { restaurantId: restaurant.id, archive: !restaurant.archived_at }), restaurant.archived_at ? 'Restaurante restaurado.' : 'Restaurante archivado.');
-        }}>{restaurant.archived_at ? 'Restaurar' : 'Archivar'}</button>}
+        {['owner', 'manager'].includes(user?.businessRole) && user?.subscription?.has_access && <button className="text-sm text-brand underline disabled:opacity-50" disabled={busy || (!restaurant.archived_at && user.subscription.pending_plan_id === 'local' && user.subscription.pending_restaurant_id === restaurant.id)} onClick={() => {
+          if (restaurant.archived_at || window.confirm('¿Archivar este establecimiento? Sus catálogos dejarán de estar disponibles y conservarás sus contenidos y QR.')) run(() => api.post('/api/business/establishment/archive', { establishmentId: restaurant.id, archive: !restaurant.archived_at }), restaurant.archived_at ? 'Establecimiento restaurado.' : 'Establecimiento archivado.');
+        }}>{restaurant.archived_at ? 'Restaurar' : user.subscription.pending_plan_id === 'local' && user.subscription.pending_restaurant_id === restaurant.id ? 'Seleccionado para Local' : 'Archivar'}</button>}
       </li>)}</ul>
     </section>
     {["owner","manager"].includes(user?.businessRole) && user?.restaurants?.find(r=>r.id===user.activeRestaurantId) && <BusinessDetails key={user.activeRestaurantId} restaurant={user.restaurants.find(r=>r.id===user.activeRestaurantId)} reload={reloadSession} />}

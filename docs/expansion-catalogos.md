@@ -1,7 +1,7 @@
 # MenuPro — ampliación a catálogos digitales
 
 **Acuerdo de producto y roadmap:** 24 de diciembre de 2026.  
-**Estado al 28-12-2026:** etapas 1 a 5 implementadas (etapa 5 local, pendiente de validación en Preview); etapas 6 a 8 pendientes. Las validaciones aplazadas de etapas anteriores se consolidan al final del roadmap.
+**Estado al 31-12-2026:** etapas 1 a 6 implementadas (etapa 6 local); etapas 7 y 8 pendientes. Se comprobó que el despliegue de la etapa 5 está READY en Vercel Preview (commit `03cac5f`) y que Neon aislado registra 32 migraciones, incluidas las de etapas 2 y 5. Las validaciones aplazadas se conservan al final del roadmap.
 
 Complementa [las reglas de negocio vigentes](reglas-de-negocio.md) y [la biblioteca externa de imágenes](imagenes-externas.md). No acredita cambios ya desplegados. Las reglas comerciales anteriores se mantienen salvo la generalización explícita de establecimientos y catálogos.
 
@@ -172,10 +172,12 @@ El build debe ejecutarse con configuración de validación, no con secretos prod
 
 ### 6 — Suscripciones y reglas comerciales
 
-- [ ] 6.1 Generalizar planes, límites de establecimientos y controles de vigencia; conservar valores, modalidades, descuentos y renovación.
-- [ ] 6.2 Adaptar alta, reducción de plan, archivado, suspensión, reactivación y expiración de demos.
+- [x] 6.1 Generalizar planes, límites de establecimientos y controles de vigencia; conservar valores, modalidades, descuentos y renovación.
+- [x] 6.2 Adaptar alta, reducción de plan, archivado, suspensión, reactivación y expiración de demos.
 - [ ] 6.3 Validar Mercado Pago, documentos fiscales, comunicaciones y que el proveedor de imágenes no introduce cargos MenuPro adicionales.
 **Salida:** mismo comportamiento de facturación por negocio, independientemente de su rubro o de su proveedor externo.
+
+**Avance etapa 6 (local, 31-12-2026):** motor comercial reutilizado sin cambiar precios ni switches de lanzamiento. Cupos genéricos y fase de acceso derivados en PostgreSQL; el pago anticipado del primer período no adelanta el cupo de Grupo durante la demo; la gracia y las cortesías no conceden permisos de biblioteca por sí solas. Creación y archivado serializados con el cambio de plan; se protege el establecimiento elegido para Local. El panel muestra cupos efectivos, cambio programado y estados de acceso; acepta el contrato genérico manteniendo aliases anteriores. Se mantiene la separación del proveedor de imágenes y la facturación fiscal existente. Nueva migración `20261231010000_menupro-commercial-catalogs.sql` con regresión comercial en PostgreSQL desechable y 72 pruebas unitarias aprobadas. Se pospone la validación externa (6.3), la migración y comprobación en Neon aislado y aceptación en Preview. Ver [etapa-6-comercial.md](etapa-6-comercial.md).
 
 ### 7 — Landing, marketing y SEO
 
@@ -193,22 +195,23 @@ El build debe ejecutarse con configuración de validación, no con secretos prod
 - [ ] 8.5 Plan de respaldo, migración productiva y rollback; PR `preview` → `main` exclusivamente con aprobación.
 **Salida:** aceptación explícita y despliegue controlado; no desplegar antes de concluir las pruebas.
 
-### Pendientes acumulados — 28-12-2026
+### Pendientes acumulados - 31-12-2026
 
 | Etapa | Pendiente | Estado |
 | --- | --- | --- |
 | 0 | Confirmar `/api/health` desde Preview, aislamiento efectivo de tareas/cobros/comunicaciones y ejecutar baseline de integración y regresión. | Sin cierre documentado |
 | 1 | Ninguno propio registrado: 30 migraciones verificadas en Neon aislado, etapa aceptada. | Cerrada |
-| 2 | Confirmar migración `20261224040000_menupro-verified-image-registration.sql` y checksums en Neon aislado; ejecutar suites reales de DB/Auth y contratos/aislamiento/rollback. | Implementada; integración pendiente de confirmar |
+| 2 | Ejecutar suites reales de DB/Auth y contratos/aislamiento/rollback. Migración `20261224040000_menupro-verified-image-registration.sql` registrada como aplicada en Neon aislado; falta verificar checksums con el migrador. | Implementada; integración pendiente |
 | 2–4 | Validación real con ImageKit (postergada por Diego en etapa 3) y Cloudinary: conectar, explorar, cargar/verificar, consultar uso si está soportado, reemplazar/desconectar y conservar referencias, permisos y vigencia; comprobar HTTPS manual y errores/fallback. | Postergada ImageKit; resto pendiente |
 | 3 | Completar regresión integral en navegador, especialmente demos en revisión y plantillas iniciales (cubiertas por implementación de etapa 5, aún por validar); revisar traducciones y manual. | Etapa aceptada con pendientes |
 | 4 | Acceso anónimo a carta/catálogo desde QR individual y general en dispositivo no reconocido por Vercel; conservar QR anteriores. | Postergado por Diego |
 | 4 | Herencia y personalización de contacto establecimiento → catálogo → ítem, incluidos desactivación y precedencia de teléfono/enlace. | Postergado por Diego |
 | 4 | Validar accesibilidad, rendimiento, móvil/escritorio, proveedor no disponible, estados ocultos/no publicados, suscripción suspendida y PDF con datos reales de Preview. | Sin cierre documentado |
-| 5 | Migración y suite específica de admin en Neon aislado, despliegue y aceptación V5.0–V5.8. | Pendiente de Preview y pruebas |
-| 6–8 | Suscripciones/reglas comerciales, landing/SEO y validación integral/entrega. | Etapas futuras, no incidencias arrastradas |
+| 5 | Suite específica de admin en Neon aislado y aceptación funcional V5.0–V5.8. Migración registrada como aplicada y despliegue Preview READY. | Implementada y desplegada; aceptación pendiente |
+| 6 | Aplicar/verificar la nueva migración en Neon aislado, suites DB/Auth y comercial; verificar pagos, documentos y avisos con proveedores en ambientes de prueba (sin cobros ni emails reales); validar los cupos y reducción en navegador. | Implementada en local; validación externa pendiente |
+| 7-8 | Landing/SEO y validación integral/entrega. | Etapas futuras, no incidencias arrastradas |
 
-No se ha vuelto a consultar el estado de Neon/Vercel al actualizar este checklist: cualquier migración o prueba que Diego haya realizado después de los registros anteriores debe confirmarse con su resultado antes de marcarla como cerrada.
+El 31-12-2026 se consultó Neon/Vercel: 32 migraciones registradas en la rama aislada y etapa 5 READY. No se ejecutaron nuevas migraciones remotas ni se desplegó la etapa 6. Los registros de aplicación no equivalen a aceptación de las pruebas funcionales.
 
 ## 5. Criterios transversales
 
