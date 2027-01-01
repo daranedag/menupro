@@ -1,7 +1,8 @@
 # MenuPro — ampliación a catálogos digitales
 
 **Acuerdo de producto y roadmap:** 24 de diciembre de 2026.  
-**Estado:** alcance funcional cerrado; implementación pendiente en `preview`.  
+**Estado al 31-12-2026:** etapas 1 a 6 implementadas (etapa 6 local); etapas 7 y 8 pendientes. Se comprobó que el despliegue de la etapa 5 está READY en Vercel Preview (commit `03cac5f`) y que Neon aislado registra 32 migraciones, incluidas las de etapas 2 y 5. Las validaciones aplazadas se conservan al final del roadmap.
+
 Complementa [las reglas de negocio vigentes](reglas-de-negocio.md) y [la biblioteca externa de imágenes](imagenes-externas.md). No acredita cambios ya desplegados. Las reglas comerciales anteriores se mantienen salvo la generalización explícita de establecimientos y catálogos.
 
 ## 1. Alcance aprobado
@@ -69,7 +70,7 @@ Referencias de proveedores: [ImageKit: claves y permisos](https://imagekit.io/do
 
 ## 4. Roadmap definitivo de implementación
 
-Cada etapa requiere revisión de Diego antes de continuar. Marcar tareas solo después de validar. No aplicar migraciones productivas ni desplegar `main` en esta fase. Las decisiones funcionales de imágenes I1–I3 están aprobadas; verificar APIs, permisos y límites concretos antes de diseñar la integración.
+Cada etapa requiere revisión de Diego antes de continuar. Los checks de implementación indican avance técnico documentado, no aceptación completa; los pendientes de validación se registran por separado. En etapa 2 se conservan los checks abiertos hasta verificar la integración real. No aplicar migraciones productivas ni desplegar `main` en esta fase. Las decisiones funcionales de imágenes I1-I3 están aprobadas; verificar APIs, permisos y límites concretos antes de diseñar la integración.
 
 ### 0 — Preparación de ambientes
 
@@ -108,45 +109,84 @@ Seguimiento: [etapa-2-bff-catalogos.md](etapa-2-bff-catalogos.md). Contratos y a
 
 ### 3 — Panel del negocio (UX/UI)
 
-- [ ] 3.1 Onboarding por rubro, establecimientos sin dirección física, tablero y terminología adaptativa («Mi negocio», cartas o catálogos).
-- [ ] 3.2 Selector de establecimientos, creación y edición de catálogos mixtos; plantillas por rubro y duplicación.
-- [ ] 3.3 Editor de secciones e ítems por tipo; contacto heredado/personalizado, precios, disponibilidad y estados.
-- [ ] 3.4 Biblioteca y conexión/cambio de proveedor por negocio, carga directa, progreso y errores, selección y orden de hasta cinco imágenes, portada, diagnóstico y enlaces para gestionar cuenta/capacidad externa; habilitar durante demo activa.
-- [ ] 3.5 Previsualización, QR individual y general, PDF y tour de onboarding; textos, traducciones, accesibilidad, cargas y errores.
+- [x] 3.1 Onboarding por rubro, establecimientos sin dirección física, tablero y terminología adaptativa («Mi negocio», cartas o catálogos).
+- [x] 3.2 Selector de establecimientos, creación y edición de catálogos mixtos; plantillas por rubro y duplicación.
+- [x] 3.3 Editor de secciones e ítems por tipo; contacto heredado/personalizado, precios, disponibilidad y estados.
+- [x] 3.4 Biblioteca y conexión/cambio de proveedor por negocio, carga directa, progreso y errores, selección y orden de hasta cinco imágenes, portada, diagnóstico y enlaces para gestionar cuenta/capacidad externa; habilitar durante demo activa.
+- [x] 3.5 Previsualización, QR individual y general, PDF y tour de onboarding; textos, traducciones, accesibilidad, cargas y errores.
 **Salida:** un propietario crea, edita, duplica y publica los tres tipos de contenido (y catálogos mixtos) con o sin imágenes sin perder funciones anteriores.
 
 **Avance etapa 3 (preview, 2026-12-26):** panel de catálogos, tipos de ítem y precio, contacto por nivel, plantillas de secciones, duplicación, biblioteca externa y carga directa, galería (máximo 5), QR y PDF implementados. El QR general corresponde al establecimiento activo y usa el directorio público del BFF. La presentación pública genérica es inicial; el diseño específico de la etapa 4 se mantiene pendiente. La demo guarda el rubro tras activar el acceso por RLS; las solicitudes en revisión y la carta inicial de ejemplo conservan el flujo anterior. Falta validar el flujo completo en navegador, con cuentas reales de proveedores, y revisar traducciones y manual.
 
+**Validación etapa 3:** aceptada por el propietario el 27-12-2026. La prueba real con ImageKit se pospone expresamente; no se considera ejecutada. Se mantienen los pendientes técnicos de demo en revisión y manual/traducciones documentados arriba.
+
 ### 4 — Experiencia pública
 
-- [ ] 4.1 Renderizado común adaptable: carta gastronómica existente, productos en lista/cuadrícula, servicios y catálogos mixtos.
-- [ ] 4.2 Imágenes responsivas y galería, portada, fallback sin foto, optimización directa mediante proveedor.
-- [ ] 4.3 Búsqueda/filtros pertinentes; precios, estados y CTAs de WhatsApp/enlaces externos con herencia.
-- [ ] 4.4 Selector público general, QR y enlaces estables, metadatos compartibles y PDF según rubro.
+- [x] 4.1 Renderizado común adaptable: carta gastronómica existente, productos en lista/cuadrícula, servicios y catálogos mixtos.
+- [x] 4.2 Imágenes responsivas y galería, portada, fallback sin foto, optimización directa mediante proveedor.
+- [x] 4.3 Búsqueda/filtros pertinentes; precios, estados y CTAs de WhatsApp/enlaces externos con herencia.
+- [x] 4.4 Selector público general, QR y enlaces estables, metadatos compartibles y PDF según rubro.
 - [ ] 4.5 Verificar accesibilidad, navegación móvil, rendimiento y comportamiento ante proveedor caído, contenido oculto y suscripción suspendida.
 **Salida:** escaneo anónimo de QR existente o nuevo muestra solo oferta publicada y habilitada, sin depender de credenciales privadas ni requerir cuenta.
 
+**Avance etapa 4:** experiencia pública común para cartas, productos (cuadrícula/lista), servicios y mixtos; filtros y búsqueda, imágenes responsivas con fallback y galería, contactos efectivos, directorio QR y metadatos compartibles; PDF adaptado por rubro conserva autorización. Sin migraciones ni cambios en rutas QR. 67 pruebas automatizadas superadas; comprobación local de navegador móvil y escritorio con datos simulados (búsqueda, filtros, galería, imágenes fallidas, precios y ocultos). Pruebas reales de ImageKit pendientes; validar flujo anónimo, accesibilidad, rendimiento y vigencia de la suscripción en preview antes de cerrar la etapa.
+
+**Validación etapa 4 (28-12-2026):** Diego posterga expresamente (1) el escaneo/acceso anónimo desde un dispositivo no reconocido por Vercel, debido a la protección del despliegue, y (2) la verificación de herencia y personalización del contacto. No se consideran pruebas realizadas ni fallos confirmados. Se permite avanzar a etapa 5; el cierre integral queda pendiente.
+
 ### 5 — Administración de la plataforma
 
-- [ ] 5.1 Listados y detalle de negocios, rubros, catálogos, filtros y métricas segmentadas.
-- [ ] 5.2 Invitaciones y demos por rubro, plantillas iniciales, prevención de abuso y auditorías.
-- [ ] 5.3 Diagnóstico de proveedores de imágenes, errores y estado de conexión sin revelar secretos ni asumir propiedad de archivos externos.
-- [ ] 5.4 Adaptar notificaciones y herramientas operativas/comerciales.
+- [x] 5.1 Listados y detalle de negocios, rubros, catálogos, filtros y métricas segmentadas.
+- [x] 5.2 Invitaciones y demos por rubro, plantillas iniciales, prevención de abuso y auditorías.
+- [x] 5.3 Diagnóstico de proveedores de imágenes, errores y estado de conexión sin revelar secretos ni asumir propiedad de archivos externos.
+- [x] 5.4 Adaptar notificaciones y herramientas operativas/comerciales.
 **Salida:** administración puede gestionar clientes de cualquier rubro sin obtener acceso indebido a sus proveedores de imágenes.
+
+**Avance etapa 5 (local, 2026-12-28):** directorio segmentado con filtros y métricas globales de la selección, detalle de catálogos y proveedor, demos asistidas por rubro, prevención de invitaciones duplicadas, control de frecuencia y auditoría. El rubro se conserva durante la revisión y determina la plantilla inicial. Los diagnósticos de imágenes muestran únicamente estado histórico y recuentos de referencias; no permiten consultar credenciales, archivos ni cuota externa. Invitaciones y notificaciones de demo adaptadas al catálogo. Nueva migración aditiva: `migrations/neon/20261228010000_menupro-admin-catalogs.sql`. Validación de esquema y permisos en PostgreSQL local mediante `tests/neon/admin-catalogs.mjs` (incluye demo directa y revisada, aislamiento entre negocios y proyección sin claves). 68 pruebas automatizadas superadas y revisión de navegador con datos simulados en móvil y escritorio. Pendiente aplicar y verificar en Neon aislado antes de preview; no se ha modificado Neon ni desplegado nada. La etapa 4 y la integración real de ImageKit conservan sus pendientes.
+
+**Aceptación etapa 5 — checklist de Preview (pendiente):**
+
+- [ ] V5.0 Infraestructura: antes de publicar, comprobar que Preview apunta a Neon aislado, que cobros y comunicaciones comerciales están deshabilitados y que no hay datos sensibles accesibles anónimamente. Aplicar y verificar las migraciones en la rama de validación, incluida la de etapa 5. Confirmar despliegue y health.
+- [ ] V5.1 Admin → Negocios: buscar por nombre, correo e ID; filtrar por rubro, tipo de catálogo, acceso y proveedor (incluidos sin proveedor y error); combinar, limpiar filtros y comprobar estado vacío. Contrastar métricas con los negocios de prueba; comprobar paginación si hay más de 50 registros, sin confundir totales con los de la página.
+- [ ] V5.2 Detalle de negocio: verificar establecimientos (incluidos sin dirección física), equipo, suscripción, invitaciones, solicitudes y pagos; revisar tipos, cantidad de ítems y estados de catálogo (borrador, publicado con/sin acceso y archivado). Un negocio con varios rubros debe aparecer correctamente en los filtros correspondientes.
+- [ ] V5.3 Admin → Solicitudes: preparar una demo asistida con un rubro distinto de gastronomía; verificar que queda sin iniciar y que se genera un enlace. Usar solo destinatarios de prueba controlados; con correos deshabilitados no esperar un envío real. Aceptar con la cuenta destinataria, confirmar el rubro, aceptar términos y comprobar los 15 días y el catálogo inicial en borrador correspondiente al rubro; probar también gastronomía, productos, servicios, mixto y otro según disponibilidad.
+- [ ] V5.4 Control de abuso: repetir la preparación de una invitación pendiente y comprobar rechazo sin duplicados. Generar otra solicitud para una identidad de prueba que ya usó su demo, revisar los antecedentes y filtrar por rubro/estado; aprobar una solicitud y denegar otra, con motivo. Confirmar que la aprobación conserva el rubro y genera la plantilla correspondiente, y que una solicitud resuelta no puede volver a resolverse. La denegación no activa la demo.
+- [ ] V5.5 Diagnóstico de imágenes: verificar negocio sin proveedor, proveedor conectado y último estado registrado (correcto/error, si existen datos de prueba), fecha/operación y recuentos de referencias desvinculadas. No interpretar el diagnóstico como disponibilidad en vivo. No deben mostrarse claves, archivos privados, URL base privada ni cuota externa. La prueba con proveedor real sigue separada.
+- [ ] V5.6 Permisos: abrir una sesión de propietario/editor sin privilegios de plataforma y una sesión anónima; validar que no pueden consultar endpoints administrativos, ver datos de otros negocios ni aceptar invitaciones destinadas a otro correo. Confirmar que los clientes conservan su panel y sus catálogos habituales. La protección Vercel no sustituye esta prueba.
+- [ ] V5.7 Auditoría y regresión comercial: revisar registros de preparación, aceptación, solicitud, inicio y resolución de demo con actor/fecha/negocio y rubro cuando corresponda; no exponer secretos. Verificar textos/enlaces de invitación y notificaciones con un entorno de prueba, y que planes, transferencias, alertas y registros siguen cargando sin iniciar cobros ni enviar correos reales.
+- [ ] V5.8 UX: comprobar escritorio y móvil (filtros, detalle, formularios, estados de carga/error/vacío y legibilidad); registrar incidencias y confirmar aceptación con Diego.
+
+Comandos de verificación en el entorno aislado; nunca ejecutar el migrador sin `--validation` para estas pruebas:
+
+```powershell
+pnpm db:migrate --validation
+pnpm db:status --validation
+pnpm test:db
+pnpm exec node tests/neon/admin-catalogs.mjs
+pnpm typecheck
+pnpm test
+pnpm test:auth
+pnpm run build
+```
+
+El build debe ejecutarse con configuración de validación, no con secretos productivos. La prueba SQL específica revierte sus datos de prueba; la suite de autenticación está restringida a la rama de validación. Si falla la conectividad o queda una migración pendiente, no considerar la etapa aceptada ni publicar un Preview incompatible con el esquema.
 
 ### 6 — Suscripciones y reglas comerciales
 
-- [ ] 6.1 Generalizar planes, límites de establecimientos y controles de vigencia; conservar valores, modalidades, descuentos y renovación.
-- [ ] 6.2 Adaptar alta, reducción de plan, archivado, suspensión, reactivación y expiración de demos.
+- [x] 6.1 Generalizar planes, límites de establecimientos y controles de vigencia; conservar valores, modalidades, descuentos y renovación.
+- [x] 6.2 Adaptar alta, reducción de plan, archivado, suspensión, reactivación y expiración de demos.
 - [ ] 6.3 Validar Mercado Pago, documentos fiscales, comunicaciones y que el proveedor de imágenes no introduce cargos MenuPro adicionales.
 **Salida:** mismo comportamiento de facturación por negocio, independientemente de su rubro o de su proveedor externo.
 
+**Avance etapa 6 (local, 31-12-2026):** motor comercial reutilizado sin cambiar precios ni switches de lanzamiento. Cupos genéricos y fase de acceso derivados en PostgreSQL; el pago anticipado del primer período no adelanta el cupo de Grupo durante la demo; la gracia y las cortesías no conceden permisos de biblioteca por sí solas. Creación y archivado serializados con el cambio de plan; se protege el establecimiento elegido para Local. El panel muestra cupos efectivos, cambio programado y estados de acceso; acepta el contrato genérico manteniendo aliases anteriores. Se mantiene la separación del proveedor de imágenes y la facturación fiscal existente. Nueva migración `20261231010000_menupro-commercial-catalogs.sql` con regresión comercial en PostgreSQL desechable y 72 pruebas unitarias aprobadas. Se pospone la validación externa (6.3), la migración y comprobación en Neon aislado y aceptación en Preview. Ver [etapa-6-comercial.md](etapa-6-comercial.md).
+
 ### 7 — Landing, marketing y SEO
 
-- [ ] 7.1 Propuesta transversal de catálogos digitales por QR; mantener identidad MenuPro y landing gastronómica/SEO local existentes.
-- [ ] 7.2 Demos navegables de gastronomía, productos y servicios; landing por solución, precios y contacto.
-- [ ] 7.3 Metadatos, sitemap, canonical, datos estructurados y SEO local progresivo; revisar textos, privacidad, términos y material promocional.
+- [x] 7.1 Propuesta transversal de catálogos digitales por QR; mantener identidad MenuPro y landing gastronómica/SEO local existentes.
+- [x] 7.2 Demos navegables de gastronomía, productos y servicios (también mixto); landing por solución, precios y contacto.
+- [x] 7.3 Metadatos, sitemap, canonical, datos estructurados y SEO local progresivo; revisar textos, privacidad, términos y material promocional.
 **Salida:** visitante identifica su solución y puede iniciar una demo adecuada al rubro sin perder las rutas de SEO gastronómico.
+
+**Avance etapa 7 (local, 31-12-2026):** landing transversal, páginas por solución, cuatro demos estáticas con el renderizador público y acciones de contacto simuladas, registro con preferencia de rubro, precios y textos adaptados, rutas gastronómicas preservadas, SEO local ampliado y metadatos/OG/sitemap/JSON-LD. TypeScript, 76 pruebas unitarias, build y navegador local correctos; revisión visual de escritorio, móvil y modo oscuro. Sin migración ni despliegue. Checklist de aceptación V7.1–V7.7 y material promocional en [etapa-7-marketing-seo.md](etapa-7-marketing-seo.md). Pendiente validación funcional en Preview y revisión editorial/jurídica definitiva.
 
 ### 8 — Validación integral y entrega
 
@@ -156,6 +196,25 @@ Seguimiento: [etapa-2-bff-catalogos.md](etapa-2-bff-catalogos.md). Contratos y a
 - [ ] 8.4 Validación funcional de Diego en Preview; documentar incidencias y corregir bloqueantes.
 - [ ] 8.5 Plan de respaldo, migración productiva y rollback; PR `preview` → `main` exclusivamente con aprobación.
 **Salida:** aceptación explícita y despliegue controlado; no desplegar antes de concluir las pruebas.
+
+### Pendientes acumulados - 31-12-2026
+
+| Etapa | Pendiente | Estado |
+| --- | --- | --- |
+| 0 | Confirmar `/api/health` desde Preview, aislamiento efectivo de tareas/cobros/comunicaciones y ejecutar baseline de integración y regresión. | Sin cierre documentado |
+| 1 | Ninguno propio registrado: 30 migraciones verificadas en Neon aislado, etapa aceptada. | Cerrada |
+| 2 | Ejecutar suites reales de DB/Auth y contratos/aislamiento/rollback. Migración `20261224040000_menupro-verified-image-registration.sql` registrada como aplicada en Neon aislado; falta verificar checksums con el migrador. | Implementada; integración pendiente |
+| 2–4 | Validación real con ImageKit (postergada por Diego en etapa 3) y Cloudinary: conectar, explorar, cargar/verificar, consultar uso si está soportado, reemplazar/desconectar y conservar referencias, permisos y vigencia; comprobar HTTPS manual y errores/fallback. | Postergada ImageKit; resto pendiente |
+| 3 | Completar regresión integral en navegador, especialmente demos en revisión y plantillas iniciales (cubiertas por implementación de etapa 5, aún por validar); revisar traducciones y manual. | Etapa aceptada con pendientes |
+| 4 | Acceso anónimo a carta/catálogo desde QR individual y general en dispositivo no reconocido por Vercel; conservar QR anteriores. | Postergado por Diego |
+| 4 | Herencia y personalización de contacto establecimiento → catálogo → ítem, incluidos desactivación y precedencia de teléfono/enlace. | Postergado por Diego |
+| 4 | Validar accesibilidad, rendimiento, móvil/escritorio, proveedor no disponible, estados ocultos/no publicados, suscripción suspendida y PDF con datos reales de Preview. | Sin cierre documentado |
+| 5 | Suite específica de admin en Neon aislado y aceptación funcional V5.0–V5.8. Migración registrada como aplicada y despliegue Preview READY. | Implementada y desplegada; aceptación pendiente |
+| 6 | Aplicar/verificar la nueva migración en Neon aislado, suites DB/Auth y comercial; verificar pagos, documentos y avisos con proveedores en ambientes de prueba (sin cobros ni emails reales); validar los cupos y reducción en navegador. | Implementada en local; validación externa pendiente |
+| 7 | Validación funcional en Preview (V7.1–V7.7), revisión editorial/jurídica y comprobación SEO en producción después de autorización de etapa 8. | Implementada en local; aceptación pendiente |
+| 8 | Validación integral/entrega. | Etapa futura |
+
+El 31-12-2026 se consultó Neon/Vercel: 32 migraciones registradas en la rama aislada y etapa 5 READY. No se ejecutaron nuevas migraciones remotas ni se desplegó la etapa 6. Los registros de aplicación no equivalen a aceptación de las pruebas funcionales.
 
 ## 5. Criterios transversales
 

@@ -25,6 +25,16 @@ function safeSource(source: any) {
   if(!source) return null;
   const {encrypted_key,...safe}=source; return safe;
 }
+// Best-effort, credential-free operational telemetry. Do not let diagnostics
+// change the outcome of the tenant's actual provider request.
+async function recordHealth(client:BusinessClient,source:any,status:'verified'|'error'|'manual',operation:'connect'|'catalog'|'usage'|'upload'){
+  try {
+    await client.database.rpc('menupro_record_image_health',{
+      p_source_id:source.id,p_connection_hash:createHash('sha256').update(source.encrypted_key??'').digest('hex'),
+      p_status:status,p_operation:operation,
+    });
+  } catch { /* Diagnostics are optional. */ }
+}
 async function register(client:BusinessClient,source:any,asset:{name:string,url:string,externalId?:string}) {
   const result=await client.database.rpc('menupro_register_verified_image',{
     p_source_id:source.id,p_url:asset.url,p_name:asset.name,p_provider:source.provider,p_base_url:source.base_url,p_folder:source.folder,
@@ -104,6 +114,7 @@ export async function handleImagesApi(request: Request, path: string[], client: 
         :await db.from('menupro_image_sources').insert([{...values,business_id:context.business_id}]).select(columns).single();
       check(result.error);return result.data;
     });
+    await recordHealth(client,{...saved,encrypted_key:encryptedKey},input.provider==='public'?'manual':'verified','connect');
     return respond(saved);
   }
   if(!source) throw new HttpError('Conecta primero tu servidor de imágenes.');
@@ -113,16 +124,18 @@ export async function handleImagesApi(request: Request, path: string[], client: 
     const params=new URL(request.url).searchParams;
     try {
       const creds=credentials(source);
-      return respond(source.provider==='imagekit'
+      const catalog=source.provider==='imagekit'
         ?await listImageKit({privateKey:creds.privateKey,baseUrl:source.base_url,folder:source.folder,offset:z.coerce.number().int().min(0).max(100000).parse(params.get('offset')??0)})
-        :await listCloudinary({creds,baseUrl:source.base_url,folder:source.folder,cursor:z.string().max(500).optional().parse(params.get('cursor')??undefined)}));
-    }catch(error){invalid(error);}
+        :await listCloudinary({creds,baseUrl:source.base_url,folder:source.folder,cursor:z.string().max(500).optional().parse(params.get('cursor')??undefined)});
+      await recordHealth(client,source,'verified','catalog');return respond(catalog);
+    }catch(error){if(!(error instanceof z.ZodError))await recordHealth(client,source,'error','catalog');invalid(error);}
   }
   if(route==='images/usage'&&method==='GET'){
     if(!manager) throw new HttpError('Solo el propietario o encargado puede consultar el uso.',403);
     if(source.provider==='public') return respond({supported:false});
     await enforceRequestLimit(request,'image_provider_usage',30);
-    try{return respond({supported:true,...await providerUsage(source,credentials(source))});}catch(error){invalid(error);}
+    try{const usage=await providerUsage(source,credentials(source));await recordHealth(client,source,'verified','usage');return respond({supported:true,...usage});}
+    catch(error){await recordHealth(client,source,'error','usage');invalid(error);}
   }
   if(route==='images/upload/authorize'&&method==='POST'){
     await enforceRequestLimit(request,'image_upload',30,actor);
@@ -137,11 +150,14 @@ export async function handleImagesApi(request: Request, path: string[], client: 
     await enforceRequestLimit(request,'image_upload_complete',60,actor);
     const input=z.object({ticket:z.string().max(4096),externalId:z.string().min(1).max(500)}).strict().parse(await readJson(request));
     if(source.provider==='cloudinary'&&!manager) throw new HttpError('La carga de Cloudinary está reservada al propietario o encargado.',403);
-    let asset;
+    let asset, ticket;
     try {
-      const ticket=verifyTicket(input.ticket,{actor,business:context.business_id,source:sourceFingerprint(source),provider:source.provider});
-      asset=await verifyProviderAsset({source,creds:credentials(source),externalId:input.externalId,ticket});
+      ticket=verifyTicket(input.ticket,{actor,business:context.business_id,source:sourceFingerprint(source),provider:source.provider});
     }catch(error){invalid(error);}
+    try {
+      asset=await verifyProviderAsset({source,creds:credentials(source),externalId:input.externalId,ticket});
+      await recordHealth(client,source,'verified','upload');
+    }catch(error){await recordHealth(client,source,'error','upload');invalid(error);}
     return respond(await register(client,source,asset),201);
   }
   if(route==='images/assets'&&method==='POST'){

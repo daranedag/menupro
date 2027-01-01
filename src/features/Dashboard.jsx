@@ -9,6 +9,7 @@ import { Card, Spinner, Input, Button, Badge } from '../components/ui';
 import { BookOpen, FolderOpen, UtensilsCrossed, Plus, List, Eye } from 'lucide-react';
 import TrialOnboarding from '@/components/business/TrialOnboarding';
 import GuidedTour from '@/components/dashboard/GuidedTour';
+import { establishmentUsage } from '@/lib/commercial.mjs';
 
 function DashboardHome() {
   const { menus, isLoading, error } = useMenu();
@@ -31,13 +32,7 @@ function DashboardHome() {
     acc + (menu.sections?.length || 0), 0
   );
 
-  const restaurantsCount = user?.restaurants?.filter(restaurant => !restaurant.archived_at).length ?? 0;
-  const maxRestaurants =
-    user?.maxRestaurants ??
-    user?.tierLimits?.maxRestaurants ??
-    user?.tierLimits?.restaurants ??
-    user?.tierLimits?.restaurantsCount ??
-    null;
+  const { active: restaurantsCount, limit: maxRestaurants } = establishmentUsage(user?.subscription, user?.restaurants);
   const hasRestaurantsLimit = maxRestaurants !== null && maxRestaurants !== undefined;
   const canCreateRestaurant =
     ['owner', 'manager'].includes(user?.businessRole) && user?.subscription?.has_access && (!hasRestaurantsLimit || restaurantsCount < Number(maxRestaurants));
@@ -48,12 +43,12 @@ function DashboardHome() {
     setRestaurantSuccess('');
 
     if (!restaurantName.trim()) {
-      setRestaurantError('Ingresa el nombre del restaurante');
+      setRestaurantError('Ingresa el nombre del establecimiento');
       return;
     }
 
     if (!canCreateRestaurant) {
-      setRestaurantError('Has alcanzado el límite de restaurantes de tu plan.');
+      setRestaurantError(user?.subscription?.has_access ? 'Has alcanzado el límite de establecimientos de tu plan.' : 'Reactiva tu acceso para crear establecimientos.');
       return;
     }
 
@@ -61,11 +56,11 @@ function DashboardHome() {
 
     try {
       const created = await createRestaurant({ name: restaurantName, slug: restaurantSlug, business_type: businessType, no_physical_location: noPhysical });
-      setRestaurantSuccess(`Restaurante "${created?.name || restaurantName}" creado y seleccionado.`);
+      setRestaurantSuccess(`Establecimiento "${created?.name || restaurantName}" creado y seleccionado.`);
       setRestaurantName('');
       setRestaurantSlug('');
     } catch (err) {
-      setRestaurantError(err?.message || 'No se pudo crear el restaurante');
+      setRestaurantError(err?.message || 'No se pudo crear el establecimiento');
     } finally {
       setIsCreatingRestaurant(false);
     }
@@ -84,7 +79,7 @@ function DashboardHome() {
             Tu negocio, al día.
           </h2>
           <p className="text-muted mt-1">Organiza tus ofertas y comparte tus catálogos con tus clientes.</p>
-        </div><Link href="/app/dashboard/menus/new" className="ui-button inline-flex items-center gap-2 bg-action px-5 py-3 text-white"><Plus size={18} aria-hidden="true" />Nuevo catálogo</Link></div>
+        </div>{user?.canEdit ? <Link href="/app/dashboard/menus/new" className="ui-button inline-flex items-center gap-2 bg-action px-5 py-3 text-white"><Plus size={18} aria-hidden="true" />Nuevo catálogo</Link> : <Link href="/app/dashboard/billing" className="text-brand text-sm font-semibold underline">Revisar acceso y cupos</Link>}</div>
 
         {isLoading && (
           <Card>
@@ -147,7 +142,7 @@ function DashboardHome() {
                 ))}
               </div>
             ) : (
-              <div className="dashboard-empty"><BookOpen size={34} strokeWidth={1.3} /><h3 className="text-lg">Aquí empieza tu próximo catálogo</h3><p>Agrega tus ítems y ten todo listo para publicar.</p><Link href="/app/dashboard/menus/new" className="text-brand text-sm font-semibold underline underline-offset-4">Crear mi primer catálogo</Link></div>
+              <div className="dashboard-empty"><BookOpen size={34} strokeWidth={1.3} /><h3 className="text-lg">Aquí empieza tu próximo catálogo</h3><p>Agrega tus ítems y ten todo listo para publicar.</p>{user?.canEdit && <Link href="/app/dashboard/menus/new" className="text-brand text-sm font-semibold underline underline-offset-4">Crear mi primer catálogo</Link>}</div>
             )}
           </Card>
         </div>
@@ -166,7 +161,7 @@ function DashboardHome() {
                     </p>
                   </div>
                   <Badge variant={canCreateRestaurant ? 'success' : 'danger'}>
-                    {canCreateRestaurant ? 'Espacio disponible' : 'Límite alcanzado'}
+                    {canCreateRestaurant ? 'Espacio disponible' : user?.subscription?.has_access ? 'Límite alcanzado' : 'Acceso no vigente'}
                   </Badge>
                 </div>
 
@@ -198,7 +193,7 @@ function DashboardHome() {
                     placeholder="ej: casa-bonita"
                     value={restaurantSlug}
                     onChange={(e) => setRestaurantSlug(e.target.value)}
-                    helperText="El nombre que aparecerá en el enlace de tu restaurante"
+                    helperText="El nombre que aparecerá en el enlace de tu establecimiento"
                   />
 
                   <Button

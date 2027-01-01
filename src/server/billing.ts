@@ -84,7 +84,7 @@ export async function handleBillingApi(request: Request, path: string[], client:
         .eq('provider_id', context.subscription.provider_subscription_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
     ]);
     [plans, payments, checkouts, profile, documents, subscriptionCheckout].forEach(result => check(result.error));
-    return respond({ subscription: context.subscription, plans: plans.data, payments: payments.data, checkouts: checkouts.data,
+    return respond({ subscription: context.subscription, plans: (plans.data ?? []).map((plan: MpRecord) => ({ ...plan, max_establishments: plan.max_restaurants })), payments: payments.data, checkouts: checkouts.data,
       subscriptionCheckout: subscriptionCheckout.data, profile: profile.data, documents: documents.data, availability: await commercialSettings(), configuration: await checkedPaymentReadiness() });
   }
   if (context.business_role !== 'owner') throw new HttpError('Solo el propietario puede gestionar los pagos.', 403);
@@ -150,21 +150,25 @@ export async function handleBillingApi(request: Request, path: string[], client:
     return respond({ message: 'Renovación cancelada. Conservas el acceso hasta terminar el período pagado.' });
   }
   if (route === 'billing/downgrade' && request.method === 'POST') {
-    const { restaurantId } = z.object({ restaurantId: z.string().uuid() }).strict().parse(await readJson(request));
-    if (!context.restaurants.some(r => r.id === restaurantId && !r.archived_at) || context.subscription.plan_id !== 'grupo') throw new HttpError('Selecciona el restaurante que seguirá activo.');
+    const selection = z.union([z.object({ establishmentId: z.string().uuid() }).strict(), z.object({ restaurantId: z.string().uuid() }).strict()]).parse(await readJson(request));
+    const restaurantId = 'establishmentId' in selection ? selection.establishmentId : selection.restaurantId;
+    if (!context.restaurants.some(r => r.id === restaurantId && !r.archived_at) || context.subscription.plan_id !== 'grupo' || !context.subscription.current_period_end) throw new HttpError('Selecciona el establecimiento que seguirá activo.');
     const id = context.subscription.provider_subscription_id;
-    if (id && providerId.test(String(id))) {
+    if (id && !providerId.test(String(id))) throw new HttpError('No se pudo verificar la suscripción vinculada. Contacta a MenuPro.', 409);
+    if (id && !context.subscription.cancel_at_period_end && context.subscription.provider_status !== 'cancelled') {
       const old = await mercadoPago('/preapproval/' + id);
-      const cycle = context.subscription.billing_cycle;
       const outbox = await workerRpc('menupro_worker_outbox');
       const subscription = outbox.subscriptions.find((s: MpRecord) => s.provider_subscription_id === id);
       if (!subscription) throw new HttpError('No se encontró la suscripción para actualizar.', 409);
-      const amount = recurringGross({ ...subscription, monthly_net: 9990, annual_net: 99900 }, old.next_payment_date ?? context.subscription.current_period_end);
+      const local = await client.database.from('menupro_plans').select('monthly_net,annual_net').eq('id','local').single();
+      check(local.error);
+      if (!local.data) throw new HttpError('No se encontró el plan Local.', 409);
+      const amount = recurringGross({ ...subscription, ...local.data }, old.next_payment_date ?? context.subscription.current_period_end);
       await mercadoPago('/preapproval/' + id, 'PUT', { auto_recurring: { transaction_amount: amount, currency_id: 'CLP' } });
       try { await userRpc(client, 'menupro_schedule_downgrade', { p_business_id: context.business_id, p_restaurant_id: restaurantId }); }
       catch (error) { await mercadoPago('/preapproval/' + id, 'PUT', { auto_recurring: { transaction_amount: old.auto_recurring.transaction_amount, currency_id: 'CLP' } }); throw error; }
     } else await userRpc(client, 'menupro_schedule_downgrade', { p_business_id: context.business_id, p_restaurant_id: restaurantId });
-    return respond({ message: 'La reducción se aplicará en la siguiente renovación. Los demás restaurantes se archivarán.' });
+    return respond({ message: 'La reducción se aplicará en el siguiente período pagado. Los demás establecimientos se archivarán sin borrar sus catálogos ni QR.' });
   }
   if (route === 'billing/refresh' && request.method === 'POST') {
     const { requestId } = z.object({ requestId: z.string().uuid() }).strict().parse(await readJson(request));

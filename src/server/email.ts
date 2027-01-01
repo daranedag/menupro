@@ -12,7 +12,7 @@ export function invitationEmailReady() {
 }
 
 export async function deliverInvitation(invitation: {
-  id: string; to: string; url: string; businessName: string; kind: 'team' | 'demo';
+  id: string; to: string; url: string; businessName: string; kind: 'team' | 'demo'; businessType?:string;
 }) {
   const result = await sendInvitationEmail(invitation, emailConfiguration());
   if (result.emailStatus === 'failed' || result.emailStatus === 'unconfigured') {

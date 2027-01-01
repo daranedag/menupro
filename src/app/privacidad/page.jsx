@@ -1,5 +1,6 @@
 import MarketingLayout from '@/components/MarketingLayout';
-export const metadata = { title: "Política de privacidad" };
+import { marketingMetadata } from '@/lib/marketing.mjs';
+export const metadata = marketingMetadata('/privacidad','Política de privacidad','Información sobre el tratamiento de datos y los servicios utilizados por MenuPro.');
 export default function Page() { return <MarketingLayout><div className="legacy-content">
   
   <section className="relative pt-24 pb-16 bg-[var(--color-bg-soft)]">
@@ -9,7 +10,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
           Política de Privacidad
         </h1>
         <p className="text-xl text-muted">
-          Última actualización: 31 de octubre de 2026
+          Última actualización: 31 de diciembre de 2026
         </p>
       
     </div>
@@ -41,7 +42,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
             <ul className="space-y-2 text-muted list-disc list-inside ml-4">
               <li>Nombre</li>
               <li>Correo electrónico</li>
-              <li>Nombre del restaurante</li>
+              <li>Nombre y rubro del negocio, datos de contacto configurados y dirección si corresponde</li>
               <li>Ciudad</li>
               <li>Mensajes o consultas enviadas</li>
             </ul>
@@ -90,7 +91,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
             </p>
             <ul className="space-y-2 text-muted list-disc list-inside ml-4 mb-4">
               <li>Analizar tráfico</li>
-              <li>Mejorar la experiencia del usuario</li>
+              <li>Mejorar la experiencia del usuario, incluido recordar temporalmente el rubro elegido para iniciar una demo</li>
               <li>Medir conversiones y campañas</li>
             </ul>
             <p className="text-muted leading-relaxed">
@@ -107,7 +108,7 @@ export default function Page() { return <MarketingLayout><div className="legacy-
               MenuPro puede utilizar servicios de terceros (por ejemplo, analytics, hosting, formularios o mensajería).
             </p>
             <p className="text-muted leading-relaxed">
-              Estos servicios gestionan datos bajo sus propias políticas de privacidad.
+              Estos servicios gestionan datos bajo sus propias políticas de privacidad. Los catálogos publicados pueden mostrar los datos de contacto, enlaces e imágenes configurados por el negocio. Si el negocio conecta un proveedor externo de imágenes, ese proveedor gestiona sus archivos conforme a sus propias políticas; los enlaces a WhatsApp y agendas externas llevan a servicios ajenos a MenuPro.
             </p>
           </div>
 

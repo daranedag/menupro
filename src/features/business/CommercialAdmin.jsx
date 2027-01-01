@@ -14,7 +14,7 @@ export default function CommercialAdmin() {
   }
   return <section className="rounded-xl border bg-surface p-5"><h2 className="text-xl font-semibold">Planes disponibles para contratar</h2>
     <p className="mt-2 text-sm">Local mensual está disponible para el lanzamiento. Activa cada opción cuando quieras ofrecerla. Al desactivarla, aparecerá como «Próximamente»; las suscripciones ya contratadas conservan sus condiciones.</p>
-    <div className="mt-5 space-y-4">{[['grupo_enabled','Habilitar plan Grupo','Permite contratar Grupo para hasta 3 restaurantes.'],['annual_enabled','Habilitar modalidad anual','Permite contratar 12 meses con un pago anual.']].map(([key,label,description]) => <label key={key} className="flex cursor-pointer items-start gap-3 rounded-lg border p-4">
+    <div className="mt-5 space-y-4">{[['grupo_enabled','Habilitar plan Grupo','Permite contratar Grupo para hasta 3 establecimientos de cualquier rubro.'],['annual_enabled','Habilitar modalidad anual','Permite contratar 12 meses con un pago anual.']].map(([key,label,description]) => <label key={key} className="flex cursor-pointer items-start gap-3 rounded-lg border p-4">
       <input type="checkbox" role="switch" aria-label={label} checked={settings?.[key] === true} disabled={!settings || busy} onChange={event => toggle(key, event.target.checked)} className="mt-1 h-5 w-5 accent-action" />
       <span><strong className="block text-sm">{label}</strong><span className="mt-1 block text-sm text-muted">{description}</span><span className="mt-1 block text-xs text-muted">{settings?.[key] ? 'Disponible' : 'Próximamente'}</span></span>
     </label>)}</div>

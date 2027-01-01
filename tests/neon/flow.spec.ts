@@ -103,6 +103,28 @@ test('Neon: real login, browser session, trial, public menu and tenant isolation
     await expect(page.getByRole('link',{name:new RegExp('Catálogo mixto '+suffix)})).toBeVisible();
     await page.goto('http://localhost:3200/menu/'+restaurant.slug+'/'+catalog.slug);
     await expect(page.getByText('Consultar',{exact:true})).toBeVisible();
+    // Stage 4: anonymous mobile browsing, filtering and fallback image in the catalog.
+    const visitor=await browser.newContext({viewport:{width:375,height:812},isMobile:true,hasTouch:true});
+    const publicPage=await visitor.newPage();
+    await publicPage.route('https://images.example.com/**',route=>route.abort());
+    await publicPage.goto('http://localhost:3200/menu/'+restaurant.slug+'/'+catalog.slug);
+    await expect(publicPage.getByRole('heading',{name:catalog.name})).toBeVisible();
+    await expect(publicPage.getByText('Consultar',{exact:true})).toBeVisible();
+    await expect(publicPage.getByRole('link',{name:'WhatsApp — Consulta'})).toHaveAttribute('href','https://wa.me/56912345678');
+    const search=publicPage.getByRole('searchbox');
+    await search.fill('no existe');
+    await expect(publicPage.getByRole('heading',{name:'No encontramos resultados'})).toBeVisible();
+    await publicPage.getByRole('button',{name:'Limpiar filtros'}).first().click();
+    await expect(publicPage.getByRole('heading',{name:'Consulta',exact:true})).toBeVisible();
+    await publicPage.getByRole('button',{name:'Ver imagen de Consulta'}).scrollIntoViewIfNeeded();
+    await publicPage.getByRole('button',{name:'Ver imagen de Consulta'}).click();
+    await expect(publicPage.getByRole('dialog')).toBeVisible();
+    await publicPage.keyboard.press('Escape');
+    await expect(publicPage.getByRole('dialog')).not.toBeVisible();
+    expect(await publicPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+    await publicPage.getByRole('link',{name:'Todos los catálogos'}).click();
+    await expect(publicPage.getByRole('heading',{name:'Elige un catálogo'})).toBeVisible();
+    await visitor.close();
     await context.close();
     await api.post('/api/auth/logout');
     expect((await api.get('/api/auth/session')).status()).toBe(401);

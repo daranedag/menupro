@@ -3,7 +3,7 @@ import { subscriptionDisplay } from '@/lib/subscription-display.mjs';
 const date = value => value ? new Date(value).toLocaleDateString('es-CL', { timeZone: 'America/Santiago' }) : 'Por confirmar';
 const money = value => new Intl.NumberFormat('es-CL', { style: 'currency', currency: 'CLP' }).format(value);
 const states = { unstarted: 'Demo sin iniciar', review: 'Solicitud en revisión', trial: 'Demo activa', active: 'Acceso pagado activo',
-  past_due: 'Pago por regularizar', expired: 'Acceso vencido', cancelled: 'Cancelada', suspended: 'Suspendida' };
+  past_due: 'Pago por regularizar', expired: 'Acceso vencido', cancelled: 'Cancelada', suspended: 'Suspendida', courtesy: 'Cortesía vigente' };
 
 export default function SubscriptionSummary({ subscription, checkout, children }) {
   const view = subscriptionDisplay(subscription, checkout);
@@ -13,9 +13,10 @@ export default function SubscriptionSummary({ subscription, checkout, children }
     <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
       <div><dt className="text-muted">Acceso actual</dt><dd>{states[subscription?.effective_status ?? subscription?.status] || 'Consultando…'}</dd></div>
       <div><dt className="text-muted">Modalidad</dt><dd>{view.cycle === 'monthly' ? 'Mensual' : view.cycle === 'annual' ? 'Anual' : view.recurring ? 'Por confirmar' : 'Sin contratar'}</dd></div>
-      <div><dt className="text-muted">{view.paid ? 'Período pagado hasta' : 'Demo hasta'}</dt>
-        <dd>{date(view.paid ? subscription.current_period_end : subscription?.trial_ends_at)}</dd></div>
+      <div><dt className="text-muted">{view.paid ? 'Período pagado hasta' : subscription?.access_phase === 'grace' ? 'Gracia hasta' : subscription?.access_phase === 'courtesy' ? 'Cortesía hasta' : 'Demo hasta'}</dt>
+        <dd>{date(view.paid ? subscription.current_period_end : subscription?.access_phase === 'grace' ? subscription.grace_until : subscription?.access_phase === 'courtesy' ? subscription.courtesy_until : subscription?.trial_ends_at)}</dd></div>
     </dl>
+    {view.scheduledPaid && <p className="mt-3 text-sm">Tu período pagado comienza el {date(subscription.current_period_start)}. Hasta entonces conservas los cupos de la demo.</p>}
     {view.awaitingFirstPayment && <div className="mt-4 rounded-lg bg-canvas p-4 text-sm">
       <p className="font-semibold">{futureCharge ? 'Primer cobro programado' : 'Primer cobro por confirmar'}{view.firstChargeAmount != null && ` · ${money(view.firstChargeAmount)}`}</p>
       <p className="mt-1">Fecha prevista: {date(view.firstChargeAt)}.</p>

@@ -7,14 +7,14 @@ import { Button, Input } from '@/components/ui';
 import FiscalAdmin from './FiscalAdmin';
 import CommercialAdmin from './CommercialAdmin';
 import OperationsAdmin from './OperationsAdmin';
-import { AdminRecords, BusinessDirectory, LogHistory, TransferHistory, adminDate } from './AdminRecords';
+import { AdminRecords, BusinessDirectory, LogHistory, TransferHistory, adminDate, rubros } from './AdminRecords';
 
 const subtitles = {
   planes: 'Controla qué planes y modalidades pueden contratar los negocios.',
   alertas: 'Revisa incidentes, recuperaciones y el envío del resumen diario.',
   solicitudes: 'Gestiona las demos y las condiciones comerciales de cada negocio.',
   transferencias: 'Registra pagos verificados y gestiona las boletas emitidas en el SII.',
-  negocios: 'Consulta el estado, los locales, el equipo y los datos de cada negocio.',
+  negocios: 'Filtra negocios por rubro, catálogos, acceso y estado registrado del proveedor de imágenes.',
   logs: 'Busca acciones y revisa quién las realizó, cuándo y sobre qué negocio.',
 };
 
@@ -36,7 +36,7 @@ export default function Admin({ section = 'planes' }) {
 
 function BusinessOptions({ businesses }) {
   return <><option value="">Seleccionar negocio</option>{businesses.map(b =>
-    <option key={b.id} value={b.id}>{b.name} · {b.owner_email || 'Invitación pendiente'}</option>)}</>;
+    <option key={b.id} value={b.id}>{b.name} · {b.rubros?.map(type=>rubros[type]).join(', ') || 'Rubro sin definir'} · {b.owner_email || 'Invitación pendiente'}</option>)}</>;
 }
 
 function AdminForms({ section }) {
@@ -48,8 +48,9 @@ function AdminForms({ section }) {
   const [busy, setBusy] = useState(false);
   const [refresh, setRefresh] = useState(0);
   const [claimStatus, setClaimStatus] = useState('review');
+  const [claimRubro,setClaimRubro]=useState('all');
   const [reasons, setReasons] = useState({});
-  const [prepared, setPrepared] = useState({ name: '', email: '' });
+  const [prepared, setPrepared] = useState({ name: '', email: '', businessType:'gastronomy' });
   const [courtesy, setCourtesy] = useState({ businessId: '', planId: 'local', days: 15, reason: '' });
   const [offer, setOffer] = useState({ businessId: '', percent: '', reason: '' });
   const [bank, setBank] = useState({ businessId: '', planId: 'local', cycle: 'monthly', reference: '', reason: '', grossAmount: '' });
@@ -86,20 +87,22 @@ function AdminForms({ section }) {
     {(error || loadError) && <p role="alert" className="rounded bg-red-50 p-4 text-red-800">{error || loadError}</p>}
     {message && <p role="status" className="rounded bg-emerald-50 p-4 text-emerald-900">{message}</p>}
     {section === 'solicitudes' ? <>
-      <AdminRecords kind="claims" title="Solicitudes de demo" refresh={refresh} filters={{ status: claimStatus }}
-        controls={<label className="block text-sm">Estado de la solicitud<select className="ml-2 rounded border p-2" value={claimStatus}
+      <AdminRecords kind="claims" title="Solicitudes de demo" refresh={refresh} filters={{ status: claimStatus,rubro:claimRubro }}
+        controls={<div className="flex flex-wrap gap-3"><label className="block text-sm">Estado de la solicitud<select className="ml-2 rounded border p-2" value={claimStatus}
           onChange={event => setClaimStatus(event.target.value)}><option value="review">Pendientes</option><option value="all">Todas</option>
-          <option value="granted">Concedidas</option><option value="denied">Denegadas</option></select></label>}
+          <option value="granted">Concedidas</option><option value="denied">Denegadas</option></select></label>
+          <label className="block text-sm">Rubro<select className="ml-2 rounded border p-2" value={claimRubro} onChange={e=>setClaimRubro(e.target.value)}><option value="all">Todos</option>{Object.entries(rubros).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label></div>}
         empty="No hay solicitudes en esta vista."
         renderRow={claim => (
         <div key={claim.id} className="space-y-3 py-4"><p className="font-semibold">{claim.name || 'Negocio sin nombre'}</p>
         <p className="text-sm text-muted">{claim.actor_email || 'Correo no disponible'} · {adminDate(claim.created_at)}</p>
+        <p className="text-sm">{claim.rubros?.map(type=>rubros[type]).join(', ') || 'Rubro sin definir'}</p>
         {claim.status !== 'review' ? <p className="text-sm">{claim.status === 'granted' ? 'Concedida' : 'Denegada'}{claim.reviewed_at && ' · ' + adminDate(claim.reviewed_at)}{claim.reason && ' · ' + claim.reason}</p> : <>
         <button disabled={busy} className="text-sm text-brand underline" onClick={() => run(async () => {
           const { data } = await api.post('/api/admin/claim', { claimId: claim.id }); setClaimDetails(previous => ({ ...previous, [claim.id]: data }));
         }, 'Antecedentes disponibles para revisión.', false)}>Ver datos y posibles coincidencias</button>
         {claimDetails[claim.id] && <div className="space-y-2 rounded bg-canvas p-3 text-sm"><p className="font-semibold">Solicitud</p>
-          {claimDetails[claim.id].requested.map((r, index) => <p key={index}>{r.name} · {r.phone} · {r.address} {r.unit}, {r.city}</p>)}
+          {claimDetails[claim.id].requested.map((r, index) => <p key={index}>{r.name} · {r.phone} · {r.address ? [r.address,r.unit,r.city].filter(Boolean).join(', ') : 'Sin dirección física'}</p>)}
           <p className="font-semibold">Registros relacionados</p>{claimDetails[claim.id].matches.map((match, index) => <div key={index}><p>{match.name}</p>
             {(match.restaurants ?? []).map((r, i) => <p key={i}>{r.name} · {r.phone} · {r.address} {r.unit}, {r.city}</p>)}</div>)}</div>}
         <Input label="Motivo de la decisión" name={'reason-' + claim.id} value={reasons[claim.id] || ''} onChange={event => setReasons(previous => ({ ...previous, [claim.id]: event.target.value }))} minLength={5} maxLength={1000} />
@@ -112,6 +115,8 @@ function AdminForms({ section }) {
     }, data => data.emailSent ? 'Negocio preparado e invitación enviada por correo. La demo todavía no ha comenzado.' : 'Negocio preparado. El correo no se envió; comparte el enlace con el destinatario. La demo todavía no ha comenzado.'); }}>
       <h3 className="text-lg font-semibold">Preparar demo asistida</h3><Input label="Nombre del negocio" name="prepareName" value={prepared.name} onChange={event => setPrepared(p => ({ ...p, name: event.target.value }))} required />
       <Input label="Correo del propietario" name="prepareEmail" type="email" value={prepared.email} onChange={event => setPrepared(p => ({ ...p, email: event.target.value }))} required />
+      <label className="block text-sm">Rubro de la demo<select className="ui-input mt-1 w-full border border-line bg-surface p-2" value={prepared.businessType} onChange={event=>setPrepared(p=>({...p,businessType:event.target.value}))}>{Object.entries(rubros).map(([key,label])=><option key={key} value={key}>{label}</option>)}</select></label>
+      <p className="text-sm text-muted">El propietario confirma el rubro y activa los 15 días al aceptar las condiciones. Se crea un catálogo de ejemplo acorde a su selección.</p>
       <Button type="submit" disabled={busy}>Preparar e invitar</Button>
       {preparedUrl && <p className="break-all text-sm">Enlace para el destinatario: <a className="text-brand underline" href={preparedUrl}>{preparedUrl}</a></p>}
     </form>

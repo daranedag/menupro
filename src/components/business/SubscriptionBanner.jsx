@@ -10,7 +10,7 @@ export default function SubscriptionBanner() {
   if (s.effective_status === 'trial') {
     const days = Math.max(0, Math.ceil((Date.parse(s.trial_ends_at) - Date.now()) / 86400000));
     message = `Demo gratuita: ${days} ${days === 1 ? 'día restante' : 'días restantes'}.`;
-  } else if (s.effective_status === 'expired') message = 'Tu acceso ha vencido. Puedes consultar tus cartas y descargar tus datos. Reactiva para editar y publicar.';
+  } else if (['expired','suspended'].includes(s.effective_status)) message = 'Tu acceso no está vigente. Puedes consultar tus catálogos y descargar tus datos. Reactiva para editar y publicar.';
   else if (s.effective_status === 'review') message = 'La activación de tu demo está pendiente de verificación.';
   else if (s.effective_status === 'past_due') message = 'Revisa tu pago. El período de gracia termina el ' + new Date(s.grace_until).toLocaleDateString('es-CL') + '.';
   else if (s.cancel_at_period_end && s.current_period_end) message = 'Renovación cancelada. Acceso hasta el ' + new Date(s.current_period_end).toLocaleDateString('es-CL') + '.';

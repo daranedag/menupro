@@ -57,3 +57,15 @@ test('rejections, timeouts, and malformed provider replies do not claim the emai
   assert.deepEqual(await sendInvitationEmail({ ...invitation, url: 'javascript:alert(1)' }, config,
     () => assert.fail('Invalid links must not be sent')), { emailSent: false, emailStatus: 'failed' });
 });
+
+test('assisted demo invitation describes the selected catalog category without changing trial terms', async () => {
+  const result=await sendInvitationEmail({...invitation,kind:'demo',businessType:'services'},config,async (_url,options)=>{
+    const email=JSON.parse(options.body);
+    assert.match(email.text,/catálogos de servicios/);
+    assert.match(email.html,/catálogos de servicios/);
+    assert.match(email.text,/15 días, sin tarjeta/);
+    assert.match(email.text,/comienza cuando la actives/);
+    return Response.json({id:'resend-services'});
+  });
+  assert.equal(result.emailSent,true);
+});

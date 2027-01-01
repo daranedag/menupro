@@ -1,31 +1,31 @@
 # Reglas de negocio de MenuPro
 
-La ampliación aprobada el 24 de diciembre de 2026 se documenta en [expansion-catalogos.md](expansion-catalogos.md). Complementa estas reglas y generaliza restaurantes y cartas a establecimientos y catálogos; conserva las reglas comerciales y valores vigentes. En la implementación futura, la gestión de imágenes externas también se habilitará durante la demo activa de 15 días, además de los períodos pagados habilitados.
+La ampliación aprobada el 24 de diciembre de 2026 se documenta en [expansion-catalogos.md](expansion-catalogos.md). Generaliza restaurantes y cartas a establecimientos y catálogos; conserva las reglas comerciales y valores vigentes. La gestión de imágenes externas está prevista durante la demo activa de 15 días y los períodos pagados habilitados; la gracia y las cortesías por sí solas no amplían ese permiso. El proveedor externo, su almacenamiento y sus tarifas pertenecen al negocio.
 
 Acuerdo consolidado el 31 de octubre de 2026.
 
 Este documento reúne las decisiones aprobadas sobre suscripciones, demos y prevención de abuso. Describe el comportamiento objetivo del producto; no acredita que esté implementado ni que los servicios externos estén configurados.
 
-## 1. Titular y restaurantes
+## 1. Titular y establecimientos
 
 - La suscripción pertenece a una cuenta de negocio, que puede representar a una persona independiente o una empresa.
 - Los usuarios administran el negocio; cambiar de administrador no cambia la suscripción ni los contenidos.
-- Un negocio puede administrar varios restaurantes y recibir un solo cobro según su plan.
-- Cada sucursal física cuenta como un restaurante, aunque comparta marca o carta con otras.
-- El propietario puede invitar a socios o encargados con sus propios correos al mismo restaurante y suscripción.
+- Un negocio puede administrar establecimientos físicos, marcas o negocios sin atención presencial y recibir un solo cobro según su plan.
+- Cada sucursal física cuenta como un establecimiento, aunque comparta marca o catálogo con otras. El rubro no modifica los cupos.
+- El propietario puede invitar a socios o encargados con sus propios correos al mismo negocio y suscripción.
 
 ## 2. Planes y límites
 
 Precios en pesos chilenos como honorarios brutos, sin IVA. Emisión manual de boletas de honorarios; la contratación detalla retención e importe a pagar. Ver boletas-honorarios.md.
 
-| Plan | Precio mensual | Precio anual, pagado de una vez | Restaurantes activos | Cartas |
+| Plan | Precio mensual | Precio anual, pagado de una vez | Establecimientos activos | Catálogos |
 | --- | ---: | ---: | ---: | --- |
 | Demo | Gratis durante 15 días | No aplica | 1 | Ilimitadas |
 | Local | $9.990 brutos | $99.900 brutos | 1 | Ilimitadas |
 | Grupo | $24.990 brutos | $249.900 brutos | Hasta 3 | Ilimitadas por restaurante |
 
-- Para más de tres restaurantes se ofrece cotización asistida.
-- Ambos planes pagados incluyen edición, publicación, QR, personalización y exportación PDF, con cartas y platos ilimitados.
+- Para más de tres establecimientos se ofrece cotización asistida.
+- Ambos planes pagados incluyen edición, publicación, QR, personalización y exportación PDF, con catálogos e ítems ilimitados de cualquier rubro.
 - No se cobra por escaneo ni por modificaciones.
 - En esta versión, «carta» y «menú digital» representan el mismo recurso. Un menú del día puede ser otra carta o una sección, sin una categoría adicional de cobro.
 - El precio anual equivale a diez mensualidades por doce meses de servicio.
@@ -98,8 +98,8 @@ Precios en pesos chilenos como honorarios brutos, sin IVA. Emisión manual de bo
 
 - Una mejora se aplica al confirmarse el cobro de la diferencia proporcional por el tiempo restante, conservando el vencimiento.
 - Una reducción se aplica en la siguiente renovación, sin devolución automática del período vigente.
-- Para pasar de Grupo a Local, el cliente selecciona qué restaurante conservar activo; los demás se archivan sin borrar sus contenidos.
-- Si no selecciona el restaurante, la solicitud de reducción queda pendiente y debe resolverse antes de confirmar el cambio.
+- Para pasar de Grupo a Local, el cliente selecciona qué establecimiento conservar activo; los demás se archivan sin borrar sus contenidos ni cambiar sus QR. La selección se puede actualizar antes del siguiente período y no se permite archivar el establecimiento elegido mientras la reducción está programada.
+- Si no selecciona un establecimiento activo, la solicitud de reducción queda pendiente y debe resolverse antes de confirmar el cambio.
 
 ## 9. Cancelaciones, devoluciones y contracargos
 

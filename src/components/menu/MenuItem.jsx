@@ -1,25 +1,29 @@
 'use client';
-import { Flame, Clock3, Leaf, CircleOff } from 'lucide-react';
-import Badge from '../ui/Badge';
+import { CircleOff } from 'lucide-react';
 import DishTag from './DishTag';
-import { formatPrice } from '@/lib/format-price';
+import CatalogGallery from './CatalogGallery';
+import CatalogContact from './CatalogContact';
+import { catalogPrice, itemLabels } from '@/lib/catalog-ui.mjs';
+import { getDishStatus } from '@/lib/menu.mjs';
+import { availabilityLabel,itemImages,itemDetails } from '@/lib/public-catalog.mjs';
 
-export default function MenuItem({ item }) {
-  const hasDiscount = Number(item.discount) > 0;
-  const unavailable = item.isActive === false;
-  const price = Number(item.price) || 0;
-  const finalPrice = hasDiscount ? price * (1 - Number(item.discount) / 100) : price;
-  return <article className={`menu-item${unavailable ? ' menu-item-unavailable' : ''}`}>
-    {item.image && <img src={item.image} alt={item.name} className="menu-item-image" loading="lazy" />}
-    <div className="menu-item-content"><div className="menu-item-heading"><h3>{item.name}</h3><div className="menu-item-price">{hasDiscount && <del>{formatPrice(price)}</del>}{formatPrice(finalPrice)}</div></div>
-      {unavailable && <p className="menu-item-availability"><CircleOff size={14} aria-hidden="true" />No disponible</p>}
-      {(hasDiscount || item.tags?.length > 0) && <div className="mt-2 flex flex-wrap gap-1.5">{hasDiscount && <Badge variant="discount" size="sm">-{item.discount}%</Badge>}{item.tags?.map((tag, index) => <DishTag key={tag.label + index} variant={tag.variant}><span className="min-w-0 break-words">{tag.label}</span></DishTag>)}</div>}
-      {item.description && <p className="menu-item-description">{item.description}</p>}{item.longDescription && <p className="menu-item-description">{item.longDescription}</p>}
-      {(item.calories || item.prepTime || item.isVegetarian || item.isSpicy) && <div className="menu-item-details">
-        {item.calories && <span className="flex items-center gap-1"><Flame size={13} aria-hidden="true" />{item.calories} cal</span>}
-        {item.prepTime && <span className="flex items-center gap-1"><Clock3 size={13} aria-hidden="true" />{item.prepTime} min</span>}
-        {item.isVegetarian && <span className="flex items-center gap-1"><Leaf size={13} aria-hidden="true" />Vegetariano</span>}{item.isSpicy && <span>Picante</span>}
-      </div>}
+export default function MenuItem({item,grid=false,mixed=false,eager=false,legacy=false,demo=false}){
+  const unavailable=getDishStatus(item)==='unavailable';
+  const hasDiscount=item.price!=null&&['fixed','from'].includes(item.priceMode??'fixed')&&Number(item.discount)>0;
+  const amount=hasDiscount?item.price*(1-Number(item.discount)/100):item.price;
+  const details=itemDetails(item);
+  const type=item.itemType??'dish';
+  return <article className={'menu-item catalog-item catalog-item-'+type+(grid?' catalog-item-grid':'')+(unavailable?' menu-item-unavailable':'')}>
+    <CatalogGallery images={itemImages(item)} name={item.name} grid={grid} placeholder={grid} eager={eager}/>
+    <div className="menu-item-content catalog-item-body">
+      {mixed&&<span className="catalog-item-type">{itemLabels[type]}</span>}
+      <div className="menu-item-heading catalog-item-heading"><h3>{item.name}</h3><div className="menu-item-price">{hasDiscount&&<del>{catalogPrice(item)}</del>}{catalogPrice(item,amount)}</div></div>
+      {unavailable&&<p className="catalog-availability"><CircleOff size={14} aria-hidden="true"/>{availabilityLabel(item)}</p>}
+      {(hasDiscount||item.tags?.length>0)&&<div className="catalog-tags">{hasDiscount&&<DishTag variant="danger">-{item.discount}%</DishTag>}{item.tags?.map((tag,index)=><DishTag key={index} variant={tag.variant}><span className="break-words">{tag.label}</span></DishTag>)}</div>}
+      {item.description&&<p className="menu-item-description">{item.description}</p>}
+      {item.longDescription&&<details className="catalog-more"><summary>Ver detalles</summary><p>{item.longDescription}</p></details>}
+      {details.length>0&&<ul className="catalog-item-details">{details.map((detail,i)=><li key={i}>{detail}</li>)}</ul>}
+      {!unavailable&&(!legacy||item.contact?.mode==='custom')&&<CatalogContact contact={item.effectiveContact} name={item.name} demo={demo}/>}
     </div>
   </article>;
 }
