@@ -37,3 +37,16 @@ Los workflows `menupro-lifecycle.yml` y `menupro-operations.yml` condicionan sus
 | `/api/health` en Preview | Pendiente de comprobar desde una sesión autorizada de Vercel; no se generó enlace compartible |
 
 No se considera completada la etapa 0 mientras no se comprueben el health de Preview y las suites de integración. Ejecutar `pnpm test:db` y `pnpm test:auth` cuando haya conectividad. No sustituir la rama de validación por producción para evitar el bloqueo.
+
+## 0.5 Revisión de seguridad de dependencias (1 de enero de 2027)
+
+Rama de trabajo `security/dependency-audit-20270101`, basada en `preview` (`89647b94`). Sin cambios de esquema, migraciones, Neon ni despliegues.
+
+- Auditoría inicial: 31 avisos (3 críticos, 10 altos, 17 moderados y 1 bajo); 26 en dependencias de producción. Auditoría posterior: 0 tanto completa como de producción, según los avisos disponibles en el registro en esta fecha.
+- Versiones resueltas: Next.js 16.5.3, Axios 1.23.0, jsPDF 4.2.1, Zod 4.6.7 e i18next 26.7.2.
+- Overrides acotados: `cross-spawn` 7.1.2 bajo Execa, `dompurify` 3.5.3 bajo jsPDF y `@better-fetch/fetch` 1.3.3 bajo Neon Auth (compatibilidad peer). Revisarlos cuando se actualicen sus dependencias padre.
+- Retirado `@insforge/cli`, sin uso en la aplicación Neon; se conservan los archivos históricos como referencia no ejecutable con la instalación actual.
+- Adaptada la validación Zod de los cuatro endpoints PATCH para preservar campos omitidos y añadidas cinco pruebas de regresión.
+- `pnpm@12.30.1 install --frozen-lockfile`, `pnpm test` (81/81), `pnpm typecheck`, `pnpm audit`, `pnpm audit --prod` y comprobación de peers: OK.
+- `pnpm build` (Next.js 16.5.3, Webpack): OK, 44/44 páginas estáticas generadas con variables sintéticas sin conexión a la base de datos.
+- Continúan pendientes las suites reales de integración `test:db` y `test:auth` contra Neon aislado y la comprobación autenticada de Preview. Los tests unitarios no sustituyen estas verificaciones.
