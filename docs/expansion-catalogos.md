@@ -78,8 +78,8 @@ Seguimiento operativo y resultados: [preparacion-preview.md](preparacion-preview
 
 - [x] 0.1 Verificar rama local/remota `preview`, base con `main` y publicar/vincular cuando corresponda; respetar cambios no relacionados.
 - [x] 0.2 Configurar Vercel Preview y Neon aislado; autenticación independiente y credenciales ignoradas. La suite de auth/permisos usa `menupro-migration-validation`.
-- [ ] 0.3 Desactivar cobros, comunicaciones y tareas productivas en ambientes de prueba; verificar aislamiento y preparar datos sintéticos.
-- [ ] 0.4 Establecer baseline de pruebas y regresión de QR, cartas, PDF, autenticación, suscripciones, imágenes y admin.
+- [ ] 0.3 Desactivar cobros, comunicaciones y tareas productivas en ambientes de prueba; verificar aislamiento y preparar datos sintéticos. **Revalidación:** aislamiento de Preview confirmado; revisar herencia de credenciales en lanzador local.
+- [ ] 0.4 Establecer baseline de pruebas y regresión de QR, cartas, PDF, autenticación, suscripciones, imágenes y admin. **Revalidación:** 76/76 unitarias, TypeScript y build OK; pendientes suites Neon/Playwright y health remoto.
 **Salida:** ambiente y pruebas de referencia operativos sin tocar producción.
 
 ### 1 — Base de datos y migración compatible

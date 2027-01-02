@@ -37,3 +37,19 @@ Los workflows `menupro-lifecycle.yml` y `menupro-operations.yml` condicionan sus
 | `/api/health` en Preview | Pendiente de comprobar desde una sesión autorizada de Vercel; no se generó enlace compartible |
 
 No se considera completada la etapa 0 mientras no se comprueben el health de Preview y las suites de integración. Ejecutar `pnpm test:db` y `pnpm test:auth` cuando haya conectividad. No sustituir la rama de validación por producción para evitar el bloqueo.
+## Revalidación de etapa 0 (31-12-2026, commit `89647b9`)
+
+| Comprobación | Resultado |
+| --- | --- |
+| Rama `preview` | Limpia, sincronizada con `origin/preview`; `main` es ancestro de `preview`. |
+| Vercel Preview | READY, despliegue `dpl_CC3xbg2DnA3RtZW1qWWmzwmuPtZh`, commit `89647b9`, sin destino de producción; protección SSO activa. |
+| Configuración de Preview | 12 variables exclusivas de `preview`, sin Mercado Pago/Resend ni monitor productivo. Confirmados rama e ID aislados, `APP_URL`, `MENUPRO_BILLING_MODE=disabled`, `MENUPRO_EMAIL_ENABLED=false`. |
+| Neon y Auth | Rama hija lista, no predeterminada. 33/33 migraciones coinciden por nombre y checksum. Los dos roles de runtime no tienen `BYPASSRLS` ni superusuario; 36/36 tablas MenuPro con RLS. Auth exige verificación de email y no envía verificaciones automáticas al registrar/iniciar sesión; localhost y origen Preview permitidos. |
+| Aislamiento local | Archivos de entorno ignorados. URLs agrupada/directa y Auth y secretos de sesión, worker e imágenes distintos de producción; el archivo de validación no contiene las claves de Mercado Pago ni Resend. Revisar endurecimiento del lanzador local, que combina `.env.local` y el entorno aislado y puede heredar claves no redefinidas, aunque fuerza pagos y correo deshabilitados. |
+| Tareas productivas | Los workflows de ciclo de vida y operaciones se restringen a `main`; no hay crons en `vercel.json`. |
+| TypeScript, unitarias y build | OK: 76/76 pruebas, 0 fallos; Next.js 16.4.3 compiló y generó 44 páginas. Se utilizó un lanzador auxiliar de pnpm por el error local `unable to open database file`. |
+| `pnpm test:db` | Bloqueado por `ENOTFOUND` del endpoint aislado; no se ejecutaron las comprobaciones transaccionales. El catálogo de Neon sí pudo consultarse mediante el conector. |
+| `pnpm test:auth` | Intentado con Playwright; el webServer no arrancó por `unable to open database file` de pnpm. Además, el health local de la suite requiere la conexión directa a Neon, actualmente bloqueada por DNS. |
+| `/api/health` de Preview | Pendiente: expiró la solicitud de acceso a Chrome; la protección de Vercel sigue activa. No se creó ningún enlace compartible. |
+
+Los puntos 0.1 y 0.2 siguen validados. 0.3: aislamiento de Preview verificado, revisar herencia de variables del lanzador local. 0.4: baseline unitario y build aprobados, pendientes pruebas integradas de permisos, Auth/navegador y health remoto. No se modificó producción, no se enviaron correos ni se ejecutaron cobros reales. No se levantó el servidor de pruebas de Auth ni se crearon datos sintéticos en esta revalidación.
