@@ -37,7 +37,7 @@ La clave privada de mantenimiento se registra como hash al migrar. Si cambia `ME
 
 `POST /api/internal/lifecycle` reemplaza la función alojada en InsForge. Requiere la clave privada de mantenimiento, aplica vencimientos y retención, procesa las colas habilitadas y registra su resultado. El workflow `.github/workflows/menupro-lifecycle.yml` lo invoca cada hora desde `main`, con el secreto GitHub `MENUPRO_WORKER_SECRET`.
 
-El monitor independiente conserva `MENUPRO_MONITOR_TOKEN` y su workflow anterior. `scripts/configure-operations-watchdog.mjs` configura ambos secretos sin mostrarlos. Los scripts antiguos de configuración de InsForge y `functions/` se conservan solo como referencia; no se despliegan ni se ejecutan en la operación Neon.
+El monitor independiente conserva `MENUPRO_MONITOR_TOKEN` y su workflow anterior. `scripts/configure-operations-watchdog.mjs` configura ambos secretos sin mostrarlos. Los scripts antiguos de configuración de InsForge y `functions/` se conservan solo como referencia; no se despliegan ni se ejecutan en la operación Neon. Por ese motivo, desde la revisión de seguridad del 01-01-2027, el CLI histórico `@insforge/cli` tampoco forma parte de las dependencias de MenuPro. Los scripts y suites de InsForge se conservan como referencia, pero no son ejecutables con la instalación actual; utiliza las suites Neon descritas abajo.
 
 ## Comprobaciones
 

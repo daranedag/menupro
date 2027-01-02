@@ -10,7 +10,7 @@ import { slugify, toMenu, toSection, toDish } from '@/lib/menu.mjs';
 import { businessSession, handleBusinessApi } from './business';
 import { enforceRequestLimit } from './security';
 import { handleImagesApi } from './images';
-import { gallerySchema, validateItemState } from '@/lib/catalog-schema.mjs';
+import { gallerySchema, parsePatch, validateItemState } from '@/lib/catalog-schema.mjs';
 
 type Client = Awaited<ReturnType<typeof createUserDatabase>>;
 const restaurantColumns = 'id,business_id,name,slug,phone,address,city,unit,no_physical_location,currency,theme,active,archived_at,business_type,industry,contact';
@@ -213,7 +213,7 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
         }
       }
       if (method === 'PATCH' && path.length === 2) {
-        const input = restaurantSchema.partial().parse(await body(request));
+        const input = parsePatch(restaurantSchema, await body(request));
         if (input.slug !== undefined) throw new HttpError('El slug permanece estable para preservar los QR.');
         const result = await client.database.from('menupro_restaurants').update(input).eq('business_id',context.business_id).eq('id', z.string().uuid().parse(path[1]))
           .select(restaurantColumns).maybeSingle();
@@ -237,7 +237,7 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
       return respond(menus.map(toMenu));
     }
     if (path.join('/') === 'menus' && method === 'POST') {
-      const raw = z.record(z.unknown()).parse(await body(request));
+      const raw = z.record(z.string(), z.unknown()).parse(await body(request));
       const input = menuSchema.parse({...raw,restaurant_id:raw.restaurant_id ?? raw.establishmentId});
       const slug = slugify(input.name);
       if (!slug) throw new HttpError('Ingresa un nombre con letras o números.');
@@ -249,7 +249,7 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
       if (path.length === 2 && method === 'GET') return respond(await menuById(client, id));
       if (path.length === 2 && method === 'PATCH') {
         const raw = await body(request);
-        const input = menuSchema.partial().parse(raw);
+        const input = parsePatch(menuSchema, raw);
         const complete = menuWrite(input as z.infer<typeof menuSchema>);
         delete (complete as Partial<typeof complete>).restaurant_id;
         const result = await client.database.from('menupro_menus').update(complete).eq('id', id).select('id').maybeSingle();
@@ -302,7 +302,7 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
     if (path[0] === 'sections' && path.length >= 2) {
       const id = z.string().uuid().parse(path[1]);
       if (path.length === 2 && method === 'PATCH') {
-        const input = sectionSchema.partial().parse(await body(request));
+        const input = parsePatch(sectionSchema, await body(request));
         const result = await client.database.from('menupro_menu_sections').update(sectionWrite(input as z.infer<typeof sectionSchema>)).eq('id', id).select(sectionColumns).maybeSingle();
         check(result.error); if (!result.data) throw new HttpError('Sección no encontrada.', 404);
         return respond(toSection(result.data));
@@ -340,7 +340,7 @@ export async function handleApi(request: Request, context: { params: Promise<{ p
         return respond(toDish(result.data));
       }
       if (method === 'PATCH') {
-        const input = dishSchema.partial().parse(await body(request));
+        const input = parsePatch(dishSchema, await body(request));
         return respond(await saveItem(client,input,undefined,id));
       }
       if (method === 'DELETE') {

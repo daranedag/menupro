@@ -1,5 +1,20 @@
 import { z } from 'zod';
 
+// Zod 4 applies defaults even inside optional fields. PATCH must not turn an
+// omitted field into a write (e.g. reset discounts, descriptions or ordering).
+// Keep the create schema's validation and transforms, but only return keys that
+// the caller explicitly supplied in the JSON object.
+/**
+ * @template {import('zod').ZodObject} S
+ * @param {S} schema
+ * @param {unknown} input
+ * @returns {Partial<import('zod').output<S>>}
+ */
+export function parsePatch(schema, input) {
+  const parsed = schema.partial().parse(input);
+  return Object.fromEntries(Object.entries(parsed).filter(([key]) => Object.hasOwn(input, key)));
+}
+
 export const contactSchema = z.discriminatedUnion('mode', [
   z.object({ mode: z.literal('inherit') }).strict(),
   z.object({ mode: z.literal('disabled') }).strict(),
